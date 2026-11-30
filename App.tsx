@@ -7,11 +7,19 @@ import type { Mode } from './src/theme/colors';
 import OneSignalService from './src/services/notifications/OneSignalService';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import InternetProvider from './src/components/NoInternet/InternetProvider';
+import { initializeMetaAppEvents } from './src/services/meta/initializeMetaAppEvents';
 
 const App: React.FC = () => {
   const [themeMode] = useState<Mode>('light');
 
   useEffect(() => {
+    // Meta failures must not block OneSignal. initializeMetaAppEvents also
+    // swallows sync/async failures; this try/catch keeps OneSignal independent.
+    try {
+      initializeMetaAppEvents();
+    } catch {
+      // Non-fatal: OneSignal init below must still run.
+    }
     OneSignalService.init();
   }, []);
 

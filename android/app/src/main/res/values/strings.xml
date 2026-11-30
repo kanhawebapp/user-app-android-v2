@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">DhwaniAstro</string>
+    <string name="facebook_app_id">2037854977000718</string>
+    <string name="facebook_client_token">06292e22b783bfbe737a48486e38871b</string>
 </resources>

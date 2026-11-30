@@ -90,8 +90,8 @@ android {
         applicationId "com.DhwaniAstro.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 54
-        versionName "2.1.2"
+        versionCode 56
+        versionName "2.1.4"
     }
     signingConfigs {
         debug {

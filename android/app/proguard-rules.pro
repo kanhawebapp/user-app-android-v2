@@ -9,6 +9,17 @@
 -dontwarn com.facebook.react.**
 
 ############################################
+# Meta / Facebook App Events SDK
+############################################
+-keep class com.facebook.appevents.** { *; }
+-keep class com.facebook.internal.** { *; }
+-keep class com.facebook.FacebookSdk { *; }
+-keep class com.facebook.FacebookSdk$* { *; }
+-keep class com.facebook.LoggingBehavior { *; }
+-keep class com.facebook.reactnative.androidsdk.** { *; }
+-dontwarn com.facebook.**
+
+############################################
 # Hermes
 ############################################
 -keep class com.facebook.hermes.unicode.** { *; }
