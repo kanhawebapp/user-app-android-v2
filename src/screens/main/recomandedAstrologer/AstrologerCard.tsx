@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#1A1A1A',
+    color: 'red',
   },
   metaSeparator: {
     fontSize: 13,
