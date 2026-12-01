@@ -9,10 +9,13 @@ import {
   DEFAULTS,
 } from '../../../../../constants/app.constants';
 import { Card } from '../../../../../components';
+import { Icon } from '../../../../../components/Icon';
 import images from '../../../../../assets/images';
 import { API_BASE_URL } from '../../../../../constants/api.constants';
 import { getAstrologerPrice, isFreeCurrentPrice } from '../../../astrologerProfile/utils/astrologerPricing';
 import { getAstrologerStatus } from '../../../chat/utils/astrologerStatus';
+
+const ACTION_ICON_COLOR = '#8CC63F';
 
 const getAvailabilityColor = (
   availability: AstrologerAvailability,
@@ -107,6 +110,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
     <Pressable onPress={() => onCardPress?.(astrologer)}>
       <Card style={[styles.card]}>
         <View style={styles.cardContent}>
+          {/* Left: Avatar + Rating */}
           <View style={styles.avatarContainer}>
             <View
               style={[
@@ -119,19 +123,15 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               />
             </View>
 
-            {/* <View
-              style={[
-                styles[indicatorStyle],
-                {
-                  backgroundColor: displayIndicatorColor,
-                  borderColor: colors.common.white,
-                },
-              ]}
-            /> */}
-
+            {/* <View style={styles.ratingBadge}>
+              <Text style={styles.ratingBadgeText}>
+                {rating.toFixed(2)}
+              </Text>
+              <Text style={styles.ratingBadgeStar}>★</Text>
+            </View> */}
           </View>
 
-          {/* Info Section */}
+          {/* Middle: Info */}
           <View style={styles.infoContainer}>
             <Text
               style={[styles.name, { color: colors.primary.main }]}
@@ -151,7 +151,8 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               </Text>
             </View>
 
-            <View style={styles.statsRow}>
+
+ <View style={styles.statsRow}>
               <Text style={[styles.starIcon, { color: colors.warning.main }]}>
                 ★
               </Text>
@@ -163,6 +164,13 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
                 {CHAT_CALL_LABELS.CARD_EXPERIENCE} {experience}
               </Text>
             </View>
+            
+            {skillsDisplay.length > 0 && (
+              <Text style={styles.skillsText} numberOfLines={1}>
+                {skillsDisplay}
+                {skills.length > 2 ? '...' : ''}
+              </Text>
+            )}
 
             <View style={styles.languageContainer}>
               <Text
@@ -173,92 +181,87 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               </Text>
             </View>
 
-            {skillsDisplay.length > 0 && (
-              <Text style={styles.skillsText} numberOfLines={1}>
-                {skillsDisplay}
-                {skills.length > 2 ? '...' : ''}
-              </Text>
-            )}
-          </View>
-        </View>
+            {/* <Text style={styles.experience}>
+              {CHAT_CALL_LABELS.CARD_EXPERIENCE} {experience}
+            </Text> */}
 
-        {/* Footer: Price + Action Buttons */}
-        <View style={styles.footerRow}>
-          <View style={styles.priceBlock}>
-            {isFreeCurrentPrice(displayRate) ? (
-              <Text style={[styles.currentPrice, { color: colors.primary.main }]}>
-                Free
-              </Text>
-            ) : (
-              <Text style={styles.currentPrice}>
-                {DEFAULTS.CURRENCY}
-                {displayRate}
-                {CHAT_CALL_LABELS.CARD_PER_MINUTE}
-              </Text>
-            )}
-            {!!displayOldPrice && !isFreeCurrentPrice(displayRate) && (
-              <Text style={styles.oldPrice}>
-                {DEFAULTS.CURRENCY}
-                {displayOldPrice}
-                {CHAT_CALL_LABELS.CARD_PER_MINUTE}
-              </Text>
-            )}
+            <View style={styles.priceBlock}>
+              {isFreeCurrentPrice(displayRate) ? (
+                <Text style={[styles.currentPrice, { color: colors.primary.main }]}>
+                  Free
+                </Text>
+              ) : (
+                <Text style={styles.currentPrice}>
+                  {DEFAULTS.CURRENCY}
+                  {displayRate}
+                  {CHAT_CALL_LABELS.CARD_PER_MINUTE}
+                </Text>
+              )}
+              {!!displayOldPrice && !isFreeCurrentPrice(displayRate) && (
+                <Text style={styles.oldPrice}>
+                  {DEFAULTS.CURRENCY}
+                  {displayOldPrice}
+                  {CHAT_CALL_LABELS.CARD_PER_MINUTE}
+                </Text>
+              )}
+            </View>
           </View>
 
+          {/* Chat + Call row */}
           <View style={styles.actionButtons}>
             <TouchableOpacity
-              style={[
-                styles.chatButton,
-                {
-                  borderColor: canChat
-                    ? colors.primary.main
-                    : disabledColor,
-
-                  backgroundColor: canChat
-                    ? colors.common.white
-                    : '#F3F4F6',
-                },
-              ]}
+              style={styles.actionButton}
               onPress={() => onChatPress?.(astrologer)}
               disabled={!canChat}
               activeOpacity={0.7}>
+              <View
+                style={[
+                  styles.actionIconCircle,
+                  {
+                    borderColor: canChat ? ACTION_ICON_COLOR : disabledColor,
+                  },
+                ]}>
+                <Icon
+                  name="chatbubbles"
+                  size={20}
+                  color={canChat ? ACTION_ICON_COLOR : disabledTextColor}
+                  library="Ionicons"
+                  style={styles.actionIcon}
+                />
+              </View>
               <Text
                 style={[
                   styles.buttonText,
-                  {
-                    color: canChat
-                      ? colors.primary.main
-                      : disabledTextColor,
-                  },
+                  { color: canChat ? '#000000' : disabledTextColor },
                 ]}>
                 {CHAT_CALL_LABELS.CARD_CHAT}
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[
-                styles.callButton,
-                {
-                  borderColor: canCall
-                    ? colors.primary.main
-                    : disabledColor,
-
-                  backgroundColor: canCall
-                    ? colors.common.white
-                    : '#F3F4F6',
-                },
-              ]}
+              style={styles.actionButton}
               onPress={() => onCallPress?.(astrologer)}
               disabled={!canCall}
               activeOpacity={0.7}>
+              <View
+                style={[
+                  styles.actionIconCircle,
+                  {
+                    borderColor: canCall ? ACTION_ICON_COLOR : disabledColor,
+                  },
+                ]}>
+                <Icon
+                  name="call"
+                  size={20}
+                  color={canCall ? ACTION_ICON_COLOR : disabledTextColor}
+                  library="Ionicons"
+                  style={styles.actionIcon}
+                />
+              </View>
               <Text
                 style={[
                   styles.buttonText,
-                  {
-                    color: canCall
-                      ? colors.primary.main
-                      : disabledTextColor,
-                  },
+                  { color: canCall ? '#000000' : disabledTextColor },
                 ]}>
                 {CHAT_CALL_LABELS.CARD_CALL}
               </Text>
