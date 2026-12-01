@@ -152,19 +152,18 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
             </View>
 
 
- <View style={styles.statsRow}>
+            <View style={styles.statsRow}>
               <Text style={[styles.starIcon, { color: colors.warning.main }]}>
                 ★
               </Text>
               <Text style={styles.rating}>{rating.toFixed(1)}</Text>
-              {/* <Text style={styles.statsSeparator}>|</Text> */}
-              {/* <Text style={styles.statsText}>{reviewCount} orders</Text> */}
               <Text style={styles.statsSeparator}>|</Text>
-              <Text style={styles.statsText}>
+              <Text style={styles.statsText} numberOfLines={1}>
                 {CHAT_CALL_LABELS.CARD_EXPERIENCE} {experience}
               </Text>
             </View>
-            
+
+
             {skillsDisplay.length > 0 && (
               <Text style={styles.skillsText} numberOfLines={1}>
                 {skillsDisplay}
@@ -181,9 +180,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               </Text>
             </View>
 
-            {/* <Text style={styles.experience}>
-              {CHAT_CALL_LABELS.CARD_EXPERIENCE} {experience}
-            </Text> */}
+
 
             <View style={styles.priceBlock}>
               {isFreeCurrentPrice(displayRate) ? (

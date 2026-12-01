@@ -134,13 +134,17 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   starIcon: {
-    fontSize: 13,
+    fontSize: 12,
+    lineHeight: 16,
     marginRight: 3,
+    includeFontPadding: false,
   },
   rating: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '500',
+    lineHeight: 16,
     color: '#6B6B80',
+    includeFontPadding: false,
   },
   reviewCount: {
     fontSize: 12,
@@ -150,17 +154,23 @@ export const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
+    alignSelf: 'flex-start',
     marginTop: 4,
+    flexWrap: 'nowrap',
   },
   statsText: {
     fontSize: 12,
+    lineHeight: 16,
     color: '#8A8A9A',
+    flexShrink: 1,
+    includeFontPadding: false,
   },
   statsSeparator: {
     fontSize: 12,
+    lineHeight: 16,
     color: '#C5C5D0',
     marginHorizontal: 6,
+    includeFontPadding: false,
   },
   experienceContainer: {
     marginTop: 4,
