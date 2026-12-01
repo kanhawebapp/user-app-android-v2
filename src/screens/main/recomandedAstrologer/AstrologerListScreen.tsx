@@ -1,145 +1,6 @@
-// import React, {useState, useCallback} from 'react';
-// import {
-//   FlatList,
-//   View,
-//   ActivityIndicator,
-//   TouchableOpacity,
-//   Text,
-//   StyleSheet,
-// } from 'react-native';
-// import {useAstrologers} from '../../../services/api/recomandedAstrologer/astrologer.hooks';
-// import AstrologerCard from './AstrologerCard';
-// import AstrologerProfileScreen from '../astrologerProfile';
-// import {ChatRequestModal, ChatRequestData} from '../../../components/Modal';
-// import type {Astrologer} from '../../../services/api/recomandedAstrologer/astrologer.types';
 
-// interface AstrologerListScreenProps {
-//   onBack?: () => void;
-// }
 
-// const AstrologerListScreen: React.FC<AstrologerListScreenProps> = ({
-//   onBack,
-// }) => {
-//   const {data, loading, loadMore} = useAstrologers();
-
-//   const [selectedAstrologer, setSelectedAstrologer] =
-//     useState<Astrologer | null>(null);
-//   const [showChatRequestModal, setShowChatRequestModal] = useState(false);
-//   const [chatTargetAstrologer, setChatTargetAstrologer] =
-//     useState<Astrologer | null>(null);
-//   const [isSubmitting, setIsSubmitting] = useState(false);
-
-//   const handleCardPress = useCallback((astrologer: Astrologer) => {
-//     setSelectedAstrologer(astrologer);
-//   }, []);
-
-//   const handleChatPress = useCallback((astrologer: Astrologer) => {
-//     setChatTargetAstrologer(astrologer);
-//     setShowChatRequestModal(true);
-//   }, []);
-
-//   const handleAddPress = useCallback((astrologer: Astrologer) => {
-//     console.log('Add/Follow astrologer:', astrologer.name);
-//   }, []);
-
-//   const handleBackFromProfile = useCallback(() => {
-//     setSelectedAstrologer(null);
-//   }, []);
-
-//   const handleProfileChatPress = useCallback((astrologer: Astrologer) => {
-//     setSelectedAstrologer(null);
-//     setChatTargetAstrologer(astrologer);
-//     setShowChatRequestModal(true);
-//   }, []);
-
-//   const handleChatRequestSubmit = useCallback(
-//     async (_data: ChatRequestData) => {
-//       if (!chatTargetAstrologer) {
-//         return;
-//       }
-//       setIsSubmitting(true);
-//       await new Promise(resolve => setTimeout(resolve, 1000));
-//       setIsSubmitting(false);
-//       setShowChatRequestModal(false);
-//       setChatTargetAstrologer(null);
-//       console.log('Chat started with:', chatTargetAstrologer.name);
-//     },
-//     [chatTargetAstrologer],
-//   );
-
-//   if (selectedAstrologer) {
-//     return (
-//       <AstrologerProfileScreen
-//         astrologer={selectedAstrologer}
-//         onBack={handleBackFromProfile}
-//         onChatPress={handleProfileChatPress}
-//       />
-//     );
-//   }
-
-//   return (
-//     <View style={{flex: 1}}>
-//       {onBack && (
-//         <View style={styles.header}>
-//           <TouchableOpacity onPress={onBack} style={styles.backButton}>
-//             <Text style={styles.backText}>← Back</Text>
-//           </TouchableOpacity>
-//         </View>
-//       )}
-//       <FlatList
-//         data={data}
-//         keyExtractor={item => item.id}
-//         numColumns={2}
-//         renderItem={({item}) => (
-//           <View style={{flex: 1, margin: 6}}>
-//             <AstrologerCard
-//               item={item}
-//               onPress={() => handleCardPress(item)}
-//               onChatPress={() => handleChatPress(item)}
-//               onAddPress={() => handleAddPress(item)}
-//             />
-//           </View>
-//         )}
-//         onEndReached={loadMore}
-//         onEndReachedThreshold={0.5}
-//         ListFooterComponent={
-//           loading ? <ActivityIndicator style={{margin: 10}} /> : null
-//         }
-//       />
-
-//       {/* <ChatRequestModal
-//         visible={showChatRequestModal}
-//         onClose={() => {
-//           setShowChatRequestModal(false);
-//           setChatTargetAstrologer(null);
-//         }}
-//         onSubmit={handleChatRequestSubmit}
-//         astrologer={chatTargetAstrologer}
-//         loading={isSubmitting}
-//       /> */}
-//     </View>
-//   );
-// };
-
-// const styles = StyleSheet.create({
-//   header: {
-//     padding: 16,
-//     backgroundColor: '#fff',
-//   },
-//   backButton: {
-//     paddingVertical: 8,
-//     paddingRight: 16,
-//   },
-//   backText: {
-//     fontSize: 16,
-//     color: '#000',
-//     fontWeight: '600',
-//   },
-// });
-
-// export default AstrologerListScreen;
-
-import React, {useState, useCallback, useEffect, useRef} from 'react';
+import React, {useState, useCallback, useEffect, useRef, useMemo} from 'react';
 import {
   FlatList,
   View,
@@ -164,6 +25,7 @@ import {useChatStore} from '../../../services/chat/chat.store';
 import {useAuthStore} from '../../../stores/auth.store';
 import {useToast} from '../../../context/ToastContext';
 import type {Astrologer} from '../../../services/api/recomandedAstrologer/astrologer.types';
+import {getAstrologerStatus} from '../chat/utils/astrologerStatus';
 
 interface AstrologerListScreenProps {
   onBack?: () => void;
@@ -408,6 +270,20 @@ const AstrologerListScreen: React.FC<AstrologerListScreenProps> = ({
   const isMostExpActive =
     filters.sortField === 'EXPERIENCE' && filters.sortOrder === 'DESC';
 
+  const sortedData = useMemo(() => {
+    if (!data?.length) {
+      return [];
+    }
+
+    return [...data].sort((a, b) => {
+      const {canChat: aCanChat, canCall: aCanCall} = getAstrologerStatus(a);
+      const {canChat: bCanChat, canCall: bCanCall} = getAstrologerStatus(b);
+      const aOffline = !aCanChat && !aCanCall;
+      const bOffline = !bCanChat && !bCanCall;
+      return Number(aOffline) - Number(bOffline);
+    });
+  }, [data]);
+
   if (selectedAstrologer) {
     return (
       <AstrologerProfileScreen
@@ -526,9 +402,9 @@ const AstrologerListScreen: React.FC<AstrologerListScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* List — data comes directly from the API; no client-side filtering */}
+      {/* List — availability-sorted copy; original API data is not mutated */}
       <FlatList
-        data={data}
+        data={sortedData}
         keyExtractor={item => item.id}
         numColumns={2}
         showsVerticalScrollIndicator={false}

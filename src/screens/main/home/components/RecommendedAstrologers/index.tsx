@@ -1,10 +1,11 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 import {ScrollView, View, TouchableOpacity, StyleSheet} from 'react-native';
 
 import {Text} from '../../../../../components';
 import AstrologerCard from '../../../recomandedAstrologer/AstrologerCard';
 import type {Astrologer} from '../../../../../services/api/recomandedAstrologer/astrologer.types';
 import {colors} from '../../../../../theme';
+import {getAstrologerStatus} from '../../../chat/utils/astrologerStatus';
 
 type HomeAstrologersProps = {
   onViewAllPress?: () => void;
@@ -22,7 +23,21 @@ const HomeAstrologers: React.FC<HomeAstrologersProps> = ({
   onCallPress,
   data,
 }) => {
-  if (!data?.length) {
+  const sortedData = useMemo(() => {
+    if (!data?.length) {
+      return [];
+    }
+
+    return [...data].sort((a, b) => {
+      const {canChat: aCanChat, canCall: aCanCall} = getAstrologerStatus(a);
+      const {canChat: bCanChat, canCall: bCanCall} = getAstrologerStatus(b);
+      const aOffline = !aCanChat && !aCanCall;
+      const bOffline = !bCanChat && !bCanCall;
+      return Number(aOffline) - Number(bOffline);
+    });
+  }, [data]);
+
+  if (!sortedData.length) {
     return null;
   }
 
@@ -43,7 +58,7 @@ const HomeAstrologers: React.FC<HomeAstrologersProps> = ({
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContainer}>
-        {data.slice(0, 5).map(item => (
+        {sortedData.slice(0, 5).map(item => (
           <AstrologerCard
             key={item.id}
             item={item}
