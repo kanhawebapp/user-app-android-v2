@@ -336,28 +336,17 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
               style={[
                 styles.statusPill,
                 {
-                  backgroundColor:
-                    status === 'online'
-                      ? '#D1FAE5'
-                      : status === 'busy'
-                        ? '#FEF3C7'
-                        : '#F3F4F6',
+                  backgroundColor: `${displayIndicatorColor}22`,
                 },
               ]}>
               <Text
                 style={[
                   styles.statusPillText,
                   {
-                    color:
-                      status === 'online'
-                        ? '#059669'
-                        : status === 'busy'
-                          ? '#D97706'
-                          : '#6B7280',
-                    textTransform: 'capitalize',
+                    color: displayIndicatorColor,
                   },
                 ]}>
-                {status}
+                {isOffline ? 'Offline' : 'Online'}
               </Text>
             </View>
 
