@@ -119,7 +119,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               />
             </View>
 
-            <View
+            {/* <View
               style={[
                 styles[indicatorStyle],
                 {
@@ -127,7 +127,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
                   borderColor: colors.common.white,
                 },
               ]}
-            />
+            /> */}
 
           </View>
 
@@ -138,6 +138,18 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               numberOfLines={1}>
               {astrologer.displayName || astrologer.name || 'Astrologer'}
             </Text>
+
+            <View style={styles.statusContainer}>
+              <View
+                style={[
+                  styles.statusDot,
+                  { backgroundColor: displayIndicatorColor },
+                ]}
+              />
+              <Text style={[styles.statusText, { color: displayIndicatorColor }]}>
+                {isOffline ? 'Offline' : 'Online'}
+              </Text>
+            </View>
 
             <View style={styles.statsRow}>
               <Text style={[styles.starIcon, { color: colors.warning.main }]}>
