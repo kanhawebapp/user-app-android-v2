@@ -216,6 +216,15 @@ class SocketService {
       maximumTime: 0,
     });
 
+    try {
+      // Lazy import avoids circular deps with analytics → other services
+      const AnalyticsService =
+        require('../analytics/AnalyticsService').default;
+      AnalyticsService.logChatStarted(data?.astrologerId || '', currentRoomId);
+    } catch {
+      // Non-fatal
+    }
+
     console.log(
       '[SocketService] Chat accepted, set shouldNavigateToChat=true, roomId:',
       currentRoomId,
@@ -438,6 +447,16 @@ console.log('[SocketService] queue_position event received:', data);
           // console.log('[ChatSocket] Chat rejected:>>>>', data.roomId,roomId);
           store.setChatStatus('rejected');
           store.setError(data?.reason || 'Chat request was rejected');
+          try {
+            const AnalyticsService =
+              require('../analytics/AnalyticsService').default;
+            AnalyticsService.logConsultationRejected(
+              'chat',
+              data?.reason || 'Chat request was rejected',
+            );
+          } catch {
+            // Non-fatal
+          }
         }
       },
     );

@@ -33,6 +33,8 @@ import {
   getPujaImageUrl,
   sortMantraOptions,
 } from './pujaDetails.helpers';
+import AnalyticsService from '../../../services/analytics/AnalyticsService';
+import useScreenTracking from '../../../services/analytics/hooks/useScreenTracking';
 
 const STAR_COLOR = '#FFB300';
 const EMPTY_STAR_COLOR = '#D1D5DB';
@@ -335,6 +337,13 @@ const PujaServiceDetailsScreen: React.FC = () => {
 
   const { slug } = (route.params as PujaServiceDetailsRouteParams) || {};
   const { service, loading, error, refresh } = usePujaDetails(slug);
+
+  useScreenTracking('puja_details');
+  useEffect(() => {
+    if (service?.id) {
+      AnalyticsService.logPujaDetailsView(service.id);
+    }
+  }, [service?.id]);
   const {
     loading: isBooking,
     submitBooking,
@@ -459,6 +468,8 @@ const PujaServiceDetailsScreen: React.FC = () => {
       if (!booking?.id) {
         return;
       }
+
+      AnalyticsService.logPujaBookingStarted(service.id, booking.id);
 
       const amount = Number(booking.totalAmount);
       const unitPrice = Number(booking.unitPrice);

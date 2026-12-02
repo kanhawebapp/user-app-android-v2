@@ -8,6 +8,7 @@ import {useAppStore} from '../../../../stores/app.store';
 import {useAuthStore} from '../../../../stores/auth.store';
 import {loggingService} from '../../../../services/logging';
 import type {User, Gender} from '../../../../types/global.types';
+import AnalyticsService from '../../../../services/analytics/AnalyticsService';
 
 // Mock user data for dummy signup
 const createMockUser = (name: string, phone: string, email: string): User => ({
@@ -140,6 +141,8 @@ export const useSignup = ({
 
       // Set logged in state
       setIsLoggedIn(true);
+      AnalyticsService.logLoginSuccess('signup');
+      AnalyticsService.setUser(mockUser.id);
 
       loggingService.info('[Signup] Signup successful:', {
         phone,

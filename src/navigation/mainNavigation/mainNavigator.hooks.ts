@@ -14,6 +14,7 @@ import type {
 } from './mainNavigator.types';
 import {DEFAULT_ACTIVE_TAB} from './mainNavigator.constants';
 import {useProfile} from '../../services/api/profile/profile.hooks';
+import AnalyticsService from '../../services/analytics/AnalyticsService';
 
 // =============================================================================
 // Tab Navigation Hook
@@ -38,10 +39,12 @@ export const useTabNavigation = ({
     setActiveTab(tabKey as MainTabKey);
     // Gift modal should only be shown once after login, not on every tab press
     // The modal will be triggered separately from the login flow
+    AnalyticsService.logScreen(`tab_${tabKey}`);
   }, []);
 
   const handleNavigateToTab = useCallback((tab: string) => {
     setActiveTab(tab as MainTabKey);
+    AnalyticsService.logScreen(`tab_${tab}`);
   }, []);
 
   return {
@@ -309,6 +312,8 @@ export const useAuthUser = ({
   const {isLoggedIn: appIsLoggedIn} = useAppStore();
 
   const handleLogout = useCallback(() => {
+    AnalyticsService.logLogout();
+    AnalyticsService.clearUser();
     authState.logout();
     useAppStore.getState().setIsLoggedIn(false);
     onLogout?.();

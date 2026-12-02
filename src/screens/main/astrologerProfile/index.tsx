@@ -33,6 +33,8 @@ import { useFollowAstrologer } from '../../../services/api/followAstrologer/useF
 import { useFollowersCount } from '../../../services/api/followersCount/followers-count.hook';
 import { API_BASE_URL } from '../../../constants/api.constants';
 import { getAstrologerStatus } from '../chat/utils/astrologerStatus';
+import AnalyticsService from '../../../services/analytics/AnalyticsService';
+import useScreenTracking from '../../../services/analytics/hooks/useScreenTracking';
 import { useToast } from '../../../context/ToastContext';
 import { applyWalletBalanceCoins } from '../../../services/api/wallet/wallet.hooks';
 import { useAuthStore } from '../../../stores/auth.store';
@@ -61,6 +63,13 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
     useSendGift();
 
   const { showSuccess, showError, showInfo } = useToast();
+
+  useScreenTracking('astrologer_profile');
+  useEffect(() => {
+    if (astrologer?.id) {
+      AnalyticsService.logAstrologerProfileView(astrologer.id);
+    }
+  }, [astrologer?.id]);
 
   // console.log('ASTROLOGER DATA =>>>', data);
 
@@ -148,11 +157,13 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
 
       if (isFollowing) {
         await unfollow(data.id);
+        AnalyticsService.logFollow(data.id, 'unfollow');
         showSuccess(
           `You have unfollowed ${data?.displayName || data?.name || 'Astrologer'}`,
         );
       } else {
         await follow(data.id);
+        AnalyticsService.logFollow(data.id, 'follow');
         showSuccess(
           `You are now following ${data?.displayName || data?.name || 'Astrologer'}`,
         );

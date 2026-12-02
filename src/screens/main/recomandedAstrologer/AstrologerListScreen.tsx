@@ -26,6 +26,8 @@ import {useAuthStore} from '../../../stores/auth.store';
 import {useToast} from '../../../context/ToastContext';
 import type {Astrologer} from '../../../services/api/recomandedAstrologer/astrologer.types';
 import {getAstrologerStatus} from '../chat/utils/astrologerStatus';
+import AnalyticsService from '../../../services/analytics/AnalyticsService';
+import useScreenTracking from '../../../services/analytics/hooks/useScreenTracking';
 
 interface AstrologerListScreenProps {
   onBack?: () => void;
@@ -52,6 +54,8 @@ const AstrologerListScreen: React.FC<AstrologerListScreenProps> = ({
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [searchText, setSearchText] = useState(filters.search ?? '');
 
+  useScreenTracking('astrologer_list');
+
   // Keep local input in sync when filters are externally reset
   useEffect(() => {
     setSearchText(filters.search ?? '');
@@ -66,6 +70,9 @@ const AstrologerListScreen: React.FC<AstrologerListScreenProps> = ({
       }
       searchTimeoutRef.current = setTimeout(() => {
         changeFilter('search', text || undefined);
+        if (text?.trim()) {
+          AnalyticsService.logAstrologerSearch(text.trim().length);
+        }
       }, 500);
     },
     [changeFilter],
@@ -108,6 +115,7 @@ const AstrologerListScreen: React.FC<AstrologerListScreenProps> = ({
   const handleCardPress = useCallback(
     (astrologer: Astrologer) => {
       handleRestrictedAction('Please login to view astrologer profile', () => {
+        // Profile view is logged once in AstrologerProfileScreen mount.
         setSelectedAstrologer(astrologer);
       });
     },

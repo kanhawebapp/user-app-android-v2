@@ -36,6 +36,7 @@ import {
 
 // Render Helpers
 import { renderScreen, renderSidebarScreen } from './renderHelpers';
+import AnalyticsService from '../../services/analytics/AnalyticsService';
 
 // Constants
 import {
@@ -345,8 +346,13 @@ const MainNavigator: React.FC<MainNavigatorProps> = ({
   );
 
   const handleCloseLiveStream = useCallback(() => {
+    AnalyticsService.logLiveLeave(
+      liveStreamParams?.session?.id ||
+        liveStreamParams?.session?.channelName ||
+        '',
+    );
     setLiveStreamParams(null);
-  }, []);
+  }, [liveStreamParams]);
 
   const isFocused = useIsFocused();
   useEffect(() => {

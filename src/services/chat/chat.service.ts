@@ -12,6 +12,7 @@ import {
 } from '../call/call.queue';
 import {ChatRequestInput, ChatRequestResult} from './chat.types';
 import { Platform } from 'react-native';
+import AnalyticsService from '../analytics/AnalyticsService';
 
 const mapGenderToAPI = (
   gender: 'male' | 'female' | 'other',
@@ -251,6 +252,10 @@ export const sendChatRequest = async (
 
       if (!emitted) {
         useCallStore.getState().reset();
+        AnalyticsService.logConsultationRequestFailed(
+          'call',
+          'Failed to emit call_request',
+        );
         return {
           success: false,
           error: 'Failed to emit call_request',
@@ -271,6 +276,7 @@ export const sendChatRequest = async (
         }
       }, 800);
 
+      AnalyticsService.logConsultationRequest('call', input.astrologerId);
       return {
         success: true,
         isCall: true,
@@ -339,6 +345,7 @@ export const sendChatRequest = async (
 
     useChatStore.getState().startInitialQueueTimer(intakeResponse.roomId);
 
+    AnalyticsService.logConsultationRequest('chat', input.astrologerId);
     return {
       success: true,
       intakeResponse,
@@ -353,6 +360,10 @@ export const sendChatRequest = async (
     console.log('[ChatService] Intake failed:', errorMessage);
     useChatStore.getState().setChatStatus('idle');
     useCallStore.getState().reset();
+    AnalyticsService.logConsultationRequestFailed(
+      input?.consultationType === 'call' ? 'call' : 'chat',
+      errorMessage,
+    );
     return {
       success: false,
       error: errorMessage,

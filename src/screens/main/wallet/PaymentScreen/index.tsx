@@ -22,6 +22,7 @@ import { RAZORPAY_KEY } from '../../../../constants/api.constants';
 // Recharge APIs (existing)
 import { useRechargeOrder } from '../../../../services/api/recharge/recharge.order.hooks';
 import { openRazorpayCheckout } from '../../../../services/api/recharge/razorpay.service';
+import AnalyticsService from '../../../../services/analytics/AnalyticsService';
 import { RechargePack } from '../../../../services/api/recharge/recharge.types';
 
 // Healing / service APIs (existing)
@@ -639,6 +640,14 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
 
         console.log('PAYMENT RESULT>>>>>', order);
 
+        AnalyticsService.logPaymentSuccess('recharge', payableTotal, {
+          pack_id: data.pack?.id || '',
+        });
+        AnalyticsService.logPurchase(payableTotal, {
+          payment_type: 'recharge',
+          pack_id: data.pack?.id || '',
+        });
+
         onPaymentSuccess?.({
           ...paymentResult,
           amount: payableTotal,
@@ -646,6 +655,17 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
         });
       } catch (error: any) {
         console.log('PAYMENT FAILED', error);
+        const cancelled =
+          error?.code === 'Payment Cancelled' ||
+          /cancel/i.test(String(error?.description || error?.message || ''));
+        if (cancelled) {
+          AnalyticsService.logPaymentCancelled('recharge');
+        } else {
+          AnalyticsService.logPaymentFailed(
+            'recharge',
+            error?.description || error?.message || 'payment_failed',
+          );
+        }
 
         // showError(
         //   error?.description ||
@@ -752,14 +772,36 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
 
           // Gateway success only — booking payment status is confirmed by
           // the existing backend/webhook verification, not client-side.
+          AnalyticsService.logPaymentSuccess(
+            'puja',
+            Number(pujaPayment?.totalAmount || 0),
+            {
+              booking_id: order.bookingId || bookingId || '',
+              puja_id: pujaPayment.puja.id || '',
+            },
+          );
+          AnalyticsService.logPurchase(
+            Number(pujaPayment?.totalAmount || 0),
+            {
+              payment_type: 'puja',
+              booking_id: order.bookingId || bookingId || '',
+            },
+          );
           showSuccess('Payment successful! Your puja booking is confirmed.');
           onComplete?.();
         } catch (razorpayError: any) {
           if (razorpayError?.code === 'Payment Cancelled') {
+            AnalyticsService.logPaymentCancelled('puja');
             showError('Payment cancelled.');
             return;
           }
 
+          AnalyticsService.logPaymentFailed(
+            'puja',
+            razorpayError?.description ||
+              razorpayError?.message ||
+              'payment_failed',
+          );
           // showError(
           //   razorpayError?.description ||
           //     razorpayError?.message ||
@@ -770,6 +812,10 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
         }
       } catch (error: any) {
         console.log('PUJA PAYMENT ERROR', error);
+        AnalyticsService.logPaymentFailed(
+          'puja',
+          error?.message || 'unable_to_start_payment',
+        );
 
         showError(
           error?.message || 'Unable to start the payment. Please try again.',

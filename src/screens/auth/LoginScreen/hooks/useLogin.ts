@@ -6,6 +6,7 @@ import {sendOTP, verifyOTP} from '../../../../services/api/auth/auth.api';
 import {updateUserProfile} from '../../../../services/api/profile/profile.api';
 import type {User, Gender} from '../../../../types/global.types';
 import {UseLoginProps, UseLoginReturn} from '../loginType';
+import AnalyticsService from '../../../../services/analytics/AnalyticsService';
 
 const mapApiUserToUser = (apiUser: {
   id: string;
@@ -125,6 +126,11 @@ export const useLogin = ({
 
   const completeLoginFlow = useCallback(() => {
     setIsLoggedIn(true);
+    AnalyticsService.logLoginSuccess('otp');
+    const userId = useAuthStore.getState().user?.id;
+    if (userId) {
+      AnalyticsService.setUser(userId);
+    }
     onOTPSuccess?.();
     onLoginSuccess?.();
   }, [onOTPSuccess, onLoginSuccess, setIsLoggedIn]);
@@ -179,6 +185,7 @@ export const useLogin = ({
         const err =
           error instanceof Error ? error : new Error('OTP verification failed');
         loggingService.error('[Login] OTP verification failed:', {error: err});
+        AnalyticsService.logLoginFailed(err.message);
         setOtpError(err.message);
         onLoginError?.(err);
       } finally {
@@ -265,6 +272,8 @@ export const useLogin = ({
       await authLoginAsGuest(guestUser);
       setOnboardingCompleted(true);
       setIsLoggedIn(true);
+      AnalyticsService.logLoginSuccess('guest');
+      AnalyticsService.setUser(guestUser.id);
 
       loggingService.info('[Login] Guest login successful', {
         user: guestUser.name,
@@ -274,6 +283,7 @@ export const useLogin = ({
       const err =
         error instanceof Error ? error : new Error('Guest login failed');
       loggingService.error('[Login] Guest login failed:', {error: err});
+      AnalyticsService.logLoginFailed(err.message);
       onLoginError?.(err);
     } finally {
       setIsGuestLoading(false);

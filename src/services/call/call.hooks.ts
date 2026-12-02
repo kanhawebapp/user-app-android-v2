@@ -397,6 +397,7 @@ import {useChatStore} from '../chat/chat.store';
 import {callTimerService} from './call.timer';
 import {resetCallReadyFlag} from './call.queue';
 import {callRecordingService} from './call-recording.service';
+import AnalyticsService from '../analytics/AnalyticsService';
 
 const stopRingbackSafely = () => {
   try {
@@ -710,6 +711,13 @@ export const useCall = () => {
               'Call rejected by astrologer',
           });
 
+          AnalyticsService.logConsultationRejected(
+            'call',
+            eventData?.reason ||
+              eventData?.message ||
+              'Call rejected by astrologer',
+          );
+
           // emit state for UI listeners
           webRTCService.emitState('rejected', {
             error:
@@ -760,6 +768,11 @@ export const useCall = () => {
           // ADDED FOR RINGBACK
           stopRingbackSafely();
           console.log('[USER CALL] Status changed to connecting');
+
+          AnalyticsService.logCallStarted(
+            eventData?.astro_id || eventData?.astroId || '',
+            normalizedRoomId,
+          );
 
           // ✅ FIX
           socket.emit('join_call', {
@@ -893,6 +906,10 @@ export const useCall = () => {
       try {
         // handleEndCall path: stopRecording → finalize → UPLOAD → cleanup
         await performCallCleanup();
+        AnalyticsService.logCallEnded(
+          typeof astroId === 'string' ? astroId : '',
+          typeof roomId === 'string' ? roomId : '',
+        );
         const socket = socketService.getSocket();
         console.log('i am here in end call', status);
         socket?.emit('call_ended_by_user', {

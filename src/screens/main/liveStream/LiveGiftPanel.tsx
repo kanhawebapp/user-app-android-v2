@@ -16,6 +16,7 @@ import {LiveGift} from '../../../services/api/liveGifts/live-gifts.types';
 import {useLiveGifts} from '../../../services/api/liveGifts/useLiveGifts';
 import {useWallet} from '../../../services/api/wallet/wallet.hooks';
 import {resolveLiveGiftIcon} from './resolveLiveGiftIcon';
+import AnalyticsService from '../../../services/analytics/AnalyticsService';
 
 const MIN_QUANTITY = 1;
 const MAX_QUANTITY = 99;
@@ -115,6 +116,7 @@ export const LiveGiftPanel: React.FC<LiveGiftPanelProps> = ({
     }
     const total = selectedGift.price * quantity;
     if (total > balanceCoins) {
+      AnalyticsService.logWalletInsufficient('live_gift');
       setLocalError('Insufficient coin balance. Please recharge your wallet.');
       return;
     }

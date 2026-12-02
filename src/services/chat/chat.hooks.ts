@@ -4,6 +4,7 @@ import { useChatStore } from './chat.store';
 import { SOCKET_EVENTS } from '../socket/socket.events';
 import { socketService } from '../socket/socket.service';
 import { ChatMessage } from '../socket/socket.types';
+import AnalyticsService from '../analytics/AnalyticsService';
 
 const generateId = (): string => {
   return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
@@ -385,6 +386,11 @@ export const useChatActions = () => {
       astroId,
       userId,
     });
+
+    AnalyticsService.logChatCompleted(
+      typeof astroId === 'string' ? astroId : '',
+      currentRoomId,
+    );
 
     // LOCAL CLEANUP FIRST
     store.setChatStatus('completed');

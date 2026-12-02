@@ -53,6 +53,7 @@ import {
   requestVideoCallPermissions,
 } from '../../modules/call/utils/mediaPermissions';
 import {useToast} from '../../context/ToastContext';
+import AnalyticsService from '../../services/analytics/AnalyticsService';
 import {useSendLiveGift} from '../../services/api/liveGifts/useSendLiveGift';
 import type {LiveGift} from '../../services/api/liveGifts/live-gifts.types';
 import type {LiveInteractionType} from '../../services/api/liveInteractions/live-interactions.types';
@@ -602,6 +603,7 @@ const LiveStreamScreen: React.FC<LiveStreamScreenProps> = ({
       }
       if (!hasMinimumCallBalance(balance, price)) {
         const required = getMinimumRequiredBalance(price);
+        AnalyticsService.logWalletInsufficient('live_call');
         showError(
           `A minimum ${MIN_LIVE_INTERACTION_MINUTES}-minute wallet balance is required (${required} coins).`,
         );
@@ -629,6 +631,7 @@ const LiveStreamScreen: React.FC<LiveStreamScreenProps> = ({
         0;
       if (!hasMinimumCallBalance(balanceNow, price)) {
         const required = getMinimumRequiredBalance(price);
+        AnalyticsService.logWalletInsufficient('live_call_revalidate');
         showError(
           `A minimum ${MIN_LIVE_INTERACTION_MINUTES}-minute wallet balance is required (${required} coins).`,
         );

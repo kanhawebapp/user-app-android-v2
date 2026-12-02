@@ -15,6 +15,8 @@ import { useGiftHistory } from '../../../../../services/api/giftHistory/useGiftH
 import { useProfile } from '../../../../../services/api/profile/profile.hooks';
 import { useRechargeOrder } from '../../../../../services/api/recharge/recharge.order.hooks';
 import { openRazorpayCheckout } from '../../../../../services/api/recharge/razorpay.service';
+import AnalyticsService from '../../../../../services/analytics/AnalyticsService';
+import { AnalyticsEvents } from '../../../../../services/analytics/analytics.events';
 
 interface SendGiftModalProps {
   visible: boolean;
@@ -92,8 +94,27 @@ export const SendGiftModal: React.FC<SendGiftModalProps> = ({
         user: profile,
         selectedPack,
       });
-    } catch (error) {
+      AnalyticsService.logEvent(AnalyticsEvents.GIFT_RECHARGE_SUCCESS, {
+        pack_id: selectedPack.id,
+        amount: Number(selectedPack.price) || 0,
+      });
+      AnalyticsService.logPurchase(Number(selectedPack.price) || 0, {
+        payment_type: 'gift_recharge',
+        pack_id: selectedPack.id,
+      });
+    } catch (error: any) {
       console.log('PAYMENT FAILED', error);
+      const cancelled =
+        error?.code === 'Payment Cancelled' ||
+        /cancel/i.test(String(error?.description || error?.message || ''));
+      if (cancelled) {
+        AnalyticsService.logPaymentCancelled('other');
+      } else {
+        AnalyticsService.logEvent(AnalyticsEvents.GIFT_RECHARGE_FAILED, {
+          pack_id: selectedPack.id,
+          reason: error?.message || 'payment_failed',
+        });
+      }
     }
   }, [selectedPack, createOrder, profile]);
 

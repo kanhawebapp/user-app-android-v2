@@ -13,6 +13,7 @@ import { RechargePack } from '../../../../services/api/recharge/recharge.types';
 import { socketService } from '../../../../services/socket/socket.service';
 import { useCreateReview } from '../../../../services/api/createReview/useCreateReview';
 import { useToast } from '../../../../context/ToastContext';
+import AnalyticsService from '../../../../services/analytics/AnalyticsService';
 
 interface UseChatFlowProps {
   onBack?: () => void;
@@ -152,6 +153,15 @@ export const useChatFlow = ({
 
         // console.log('PAYMENT SUCCESS:', paymentResult);
         // console.log('[Fallback] Closing modal after payment success');
+        AnalyticsService.logPaymentSuccess(
+          'recharge',
+          Number(selectedPack?.price) || 0,
+          {source: 'chat'},
+        );
+        AnalyticsService.logPurchase(Number(selectedPack?.price) || 0, {
+          payment_type: 'recharge',
+          source: 'chat',
+        });
         onShowRechargeModal(false);
         setHasShownRecharge(true);
 
@@ -166,8 +176,19 @@ export const useChatFlow = ({
             userId: userId,
           });
         }
-      } catch (error) {
+      } catch (error: any) {
         console.log('PAYMENT FAILED:', error);
+        const cancelled =
+          error?.code === 'Payment Cancelled' ||
+          /cancel/i.test(String(error?.description || error?.message || ''));
+        if (cancelled) {
+          AnalyticsService.logPaymentCancelled('recharge');
+        } else {
+          AnalyticsService.logPaymentFailed(
+            'recharge',
+            error?.message || 'payment_failed',
+          );
+        }
         const socket = socketService.getSocket();
         const roomId = useChatStore.getState().roomId;
         const userId = user?.id;

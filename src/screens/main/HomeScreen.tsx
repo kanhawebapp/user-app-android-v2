@@ -22,6 +22,7 @@ import {
 import FreeServicesRow from './home/components/FreeServicesRow';
 import PujaServices from './home/components/PujaServices';
 import useScreenTracking from '../../services/analytics/hooks/useScreenTracking';
+import AnalyticsService from '../../services/analytics/AnalyticsService';
 import { HomeScreenProps, ProblemCategory } from './home/types';
 import HomeAstrologers from './home/components/RecommendedAstrologers';
 import type { Astrologer } from '../../services/api/recomandedAstrologer/astrologer.types';
@@ -178,6 +179,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
           showError(rtcError);
           return;
         }
+        AnalyticsService.logLiveJoin(session.id || session.channelName);
         onJoinLive?.(joinData, session);
       } catch (err: any) {
         showError(
