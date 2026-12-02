@@ -74,12 +74,21 @@ const AstrologerCard: React.FC<AstrologerCardProps> = ({
         <View style={styles.imageBorder}>
           <Image source={profileImage} style={styles.image} resizeMode="cover" />
         </View>
-        <View style={[styles.statusDot, {backgroundColor: displayColor}]} />
+        {/* <View style={[styles.statusDot, {backgroundColor: displayColor}]} /> */}
       </View>
 
       <Text numberOfLines={1} style={styles.name}>
         {item?.displayName || item?.name || 'Astrologer'}
       </Text>
+
+      <View style={styles.statusContainer}>
+        <View
+          style={[styles.statusIndicator, {backgroundColor: displayColor}]}
+        />
+        <Text style={[styles.statusText, {color: displayColor}]}>
+          {isOffline ? 'Offline' : 'Online'}
+        </Text>
+      </View>
 
       <Text numberOfLines={1} style={styles.skills}>
         {skillsList.slice(0, 2).join(', ')}
@@ -159,8 +168,24 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#1A1A1A',
-    marginBottom: 4,
+    marginBottom: 2,
     width: '100%',
+  },
+  statusContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+    gap: 4,
+  },
+  statusIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   skills: {
     textAlign: 'center',
