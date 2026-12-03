@@ -13,10 +13,29 @@ query GetService($slug: String!) {
     image
     description
     longText
+    details
+    highlights
+    duration
+    mode
+    bestFor
+    practitioner
+    howItWorks
+    faqs {
+      question
+      answer
+      __typename
+    }
+    testimonials {
+      content
+      clientName
+      __typename
+    }
     price
+    isActive
     category {
       id
       name
+      slug
       __typename
     }
     astrologerMappings {
@@ -24,16 +43,21 @@ query GetService($slug: String!) {
       price
       astrologer {
         id
-        name
-        displayName
         profilePic
-        experience
-        rating
+        displayName
         skills
         languages
+        rating
+        experience
+        name
         about
         __typename
       }
+      __typename
+    }
+    benefits {
+      title
+      description
       __typename
     }
     __typename
@@ -56,7 +80,7 @@ export const getService = async (slug: string): Promise<Service | null> => {
       GET_SERVICE,
       {slug},
     );
-console.log('GET SERVICE RESPONSE:', response);
+    console.log('GET SERVICE RESPONSE:', response);
     return response?.getService ?? null;
   } catch (error: any) {
     console.log(

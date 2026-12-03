@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   ScrollView,
   TouchableOpacity,
   Image,
   StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 
@@ -13,6 +14,12 @@ import { colors } from '../../../theme';
 import { API_BASE_URL } from '../../../constants/api.constants';
 import { GoBack } from '../../../components';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useGetService } from '../../../services/api/healingServices/getService/useGetService';
+import type {
+  ServiceBenefit,
+  ServiceFAQ,
+  ServiceTestimonial,
+} from '../../../services/api/healingServices/getServices/services.types';
 import ServiceBookingDetailsModal from './components/ServiceBookingDetailsModal';
 
 const BASE_IMAGE_URL = API_BASE_URL.DEVELOPMENT;
@@ -21,6 +28,7 @@ const GST_PERCENTAGE = 18;
 interface Service {
   id: string;
   name: string;
+  slug?: string;
   image?: string;
   description?: string;
   longText?: string;
@@ -48,13 +56,70 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const [showDetailsForm, setShowDetailsForm] = useState(false);
+  const [expandedFaqIndex, setExpandedFaqIndex] = useState<number | null>(null);
 
-  if (!service) {
+  const {
+    service: fetchedService,
+    loading: serviceLoading,
+  } = useGetService(service?.slug);
+
+  const displayService = fetchedService ?? service;
+
+  const highlights = useMemo(
+    () =>
+      (fetchedService?.highlights ?? []).filter(
+        (item): item is string => typeof item === 'string' && item.trim().length > 0,
+      ),
+    [fetchedService?.highlights],
+  );
+
+  const benefits = useMemo(
+    () =>
+      (fetchedService?.benefits ?? []).filter(
+        (item): item is ServiceBenefit =>
+          !!item &&
+          typeof item.title === 'string' &&
+          item.title.trim().length > 0,
+      ),
+    [fetchedService?.benefits],
+  );
+
+  const howItWorks = useMemo(
+    () =>
+      (fetchedService?.howItWorks ?? []).filter(
+        (item): item is string => typeof item === 'string' && item.trim().length > 0,
+      ),
+    [fetchedService?.howItWorks],
+  );
+
+  const faqs = useMemo(
+    () =>
+      (fetchedService?.faqs ?? []).filter(
+        (item): item is ServiceFAQ =>
+          !!item &&
+          typeof item.question === 'string' &&
+          item.question.trim().length > 0,
+      ),
+    [fetchedService?.faqs],
+  );
+
+  const testimonials = useMemo(
+    () =>
+      (fetchedService?.testimonials ?? []).filter(
+        (item): item is ServiceTestimonial =>
+          !!item &&
+          typeof item.content === 'string' &&
+          item.content.trim().length > 0,
+      ),
+    [fetchedService?.testimonials],
+  );
+
+  if (!service || !displayService) {
     return null;
   }
 
-  const gstAmount = (service.price * GST_PERCENTAGE) / 100;
-  const totalPrice = service.price + gstAmount;
+  const gstAmount = (displayService.price * GST_PERCENTAGE) / 100;
+  const totalPrice = displayService.price + gstAmount;
 
   /**
    * "Confirm Booking" opens the user details form. Booking creation
@@ -62,6 +127,10 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
    */
   const handleConfirmBooking = () => {
     setShowDetailsForm(true);
+  };
+
+  const toggleFaq = (index: number) => {
+    setExpandedFaqIndex(prev => (prev === index ? null : index));
   };
 
   return (
@@ -72,11 +141,12 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
           paddingBottom: 120,
         }}>
         {/* Hero Section */}
+        <GoBack onBack={onBack} title="Booking Details" />
 
         <View style={styles.heroContainer}>
           <Image
             source={{
-              uri: `${BASE_IMAGE_URL}${service.image}`,
+              uri: `${BASE_IMAGE_URL}${displayService.image}`,
             }}
             style={styles.heroImage}
             resizeMode="cover"
@@ -87,23 +157,22 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
             style={styles.gradient}
           />
 
-          <View style={styles.backButtonWrapper}>
-            <GoBack onBack={onBack} title="Booking Details" />
-          </View>
+          {/* <View style={styles.backButtonWrapper}>
+          </View> */}
 
           <View style={styles.heroContent}>
             <View style={styles.categoryBadge}>
               <Text style={styles.categoryText} weight="medium">
-                {service.category?.name}
+                {displayService.category?.name}
               </Text>
             </View>
 
             <Text style={styles.heroTitle} weight="semibold">
-              {service.name}
+              {displayService.name}
             </Text>
 
             <Text style={styles.heroPrice} weight="semibold">
-              ₹{service.price}
+              ₹{displayService.price}
             </Text>
           </View>
         </View>
@@ -119,57 +188,167 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
             </Text>
 
             <Text style={styles.description}>
-              {service.description || 'No description available'}
+              {displayService.description || 'No description available'}
             </Text>
           </View>
 
           {/* Detailed Information */}
 
-          {!!service.longText && (
+          {!!displayService.longText && (
             <View style={styles.card}>
               <Text style={styles.cardTitle} weight="semibold">
                 Detailed Information
               </Text>
 
-              <Text style={styles.longText}>{service.longText}</Text>
+              <Text style={styles.longText}>{displayService.longText}</Text>
             </View>
           )}
 
-          {/* Highlights */}
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle} weight="semibold">
-              Service Highlights
-            </Text>
-
-            <View style={styles.highlightItem}>
-              <Text style={styles.highlightText}>
-                <Text style={{ color: colors.primary.main }}>✓</Text> Personalized
-                Guidance
-              </Text>
+          {serviceLoading && !fetchedService ? (
+            <View style={styles.sectionLoader}>
+              <ActivityIndicator color={colors.primary.main} />
             </View>
+          ) : null}
 
-            <View style={styles.highlightItem}>
-              <Text style={styles.highlightText}>
-                <Text style={{ color: colors.primary.main }}>✓</Text> Trusted
-                Service
-              </Text>
-            </View>
+          {/* Service Highlights & Key Benefits */}
 
-            <View style={styles.highlightItem}>
-              <Text style={styles.highlightText}>
-                <Text style={{ color: colors.primary.main }}>✓</Text> Expert
-                Consultation
+          {(highlights.length > 0 || benefits.length > 0) && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle} weight="semibold">
+                Service Highlights & Key Benefits
               </Text>
-            </View>
 
-            <View style={styles.highlightItem}>
-              <Text style={styles.highlightText}>
-                <Text style={{ color: colors.primary.main }}>✓</Text> Confidential
-                Process
-              </Text>
+              {highlights.map((item, index) => (
+                <View key={`highlight-${index}`} style={styles.highlightItem}>
+                  <Text style={styles.highlightText}>
+                    <Text style={{ color: colors.primary.main }}>✓</Text>{' '}
+                    {item.trim()}
+                  </Text>
+                </View>
+              ))}
+
+              {benefits.map((benefit, index) => (
+                <View
+                  key={`benefit-${index}`}
+                  style={[
+                    styles.benefitCard,
+                    index === 0 && highlights.length > 0
+                      ? styles.benefitCardFirst
+                      : null,
+                  ]}>
+                  <Text style={styles.benefitTitle} weight="semibold">
+                    {benefit.title.trim()}
+                  </Text>
+                  {!!benefit.description?.trim() && (
+                    <Text style={styles.benefitDescription}>
+                      {benefit.description.trim()}
+                    </Text>
+                  )}
+                </View>
+              ))}
             </View>
-          </View>
+          )}
+
+          {/* How It Works */}
+
+          {howItWorks.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle} weight="semibold">
+                How It Works
+              </Text>
+
+              {howItWorks.map((step, index) => (
+                <View key={`how-${index}`} style={styles.stepRow}>
+                  <View style={styles.stepBadge}>
+                    <Text style={styles.stepBadgeText} weight="semibold">
+                      {index + 1}
+                    </Text>
+                  </View>
+                  <Text style={styles.stepText}>{step.trim()}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* Frequently Asked Questions */}
+
+          {faqs.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle} weight="semibold">
+                Frequently Asked Questions
+              </Text>
+
+              {faqs.map((faq, index) => {
+                const expanded = expandedFaqIndex === index;
+                return (
+                  <View
+                    key={`faq-${index}`}
+                    style={[
+                      styles.faqItem,
+                      expanded ? styles.faqItemExpanded : null,
+                    ]}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => toggleFaq(index)}
+                      style={styles.faqHeader}>
+                      <Text
+                        style={
+                          expanded
+                            ? [styles.faqQuestion, styles.faqQuestionExpanded]
+                            : styles.faqQuestion
+                        }
+                        weight="semibold">
+                        {faq.question.trim()}
+                      </Text>
+                      <Text
+                        style={
+                          expanded
+                            ? [styles.faqToggle, styles.faqToggleExpanded]
+                            : styles.faqToggle
+                        }
+                        weight="semibold">
+                        {expanded ? '−' : '+'}
+                      </Text>
+                    </TouchableOpacity>
+                    {expanded && !!faq.answer?.trim() && (
+                      <Text style={styles.faqAnswer}>{faq.answer.trim()}</Text>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {/* Client Testimonials */}
+
+          {testimonials.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle} weight="semibold">
+                Client Testimonials
+              </Text>
+
+              {testimonials.map((testimonial, index) => (
+                <View
+                  key={`testimonial-${index}`}
+                  style={[
+                    styles.testimonialCard,
+                    index === testimonials.length - 1
+                      ? styles.testimonialCardLast
+                      : null,
+                  ]}>
+                  <Text style={styles.testimonialContent}>
+                    “{testimonial.content.trim()}”
+                  </Text>
+                  {!!testimonial.clientName?.trim() && (
+                    <Text style={styles.testimonialClient} weight="medium">
+                      — {testimonial.clientName.trim()}
+                    </Text>
+                  )}
+                </View>
+              ))}
+            </View>
+          )}
 
           {/* Pricing Card */}
 
@@ -180,7 +359,7 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
               </Text>
 
               <Text style={styles.priceRowValue} weight="medium">
-                ₹{service.price}
+                ₹{displayService.price}
               </Text>
             </View>
 
@@ -210,6 +389,7 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
 
             <Text style={styles.priceNote}>One-time service booking fee</Text>
           </View>
+
         </View>
       </ScrollView>
 
@@ -242,7 +422,7 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
 
       <ServiceBookingDetailsModal
         visible={showDetailsForm}
-        serviceId={service.id}
+        serviceId={displayService.id}
         onClose={() => setShowDetailsForm(false)}
         onBookingCreated={onConfirmBooking}
       />
@@ -320,6 +500,11 @@ const styles = StyleSheet.create({
     padding: 16,
   },
 
+  sectionLoader: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+
   card: {
     backgroundColor: '#FFF',
     borderRadius: 20,
@@ -343,13 +528,11 @@ const styles = StyleSheet.create({
 
   description: {
     fontSize: 15,
-    // lineHeight: 24,
     color: '#666',
   },
 
   longText: {
     fontSize: 15,
-    // lineHeight: 24,
     color: '#555',
   },
 
@@ -360,6 +543,138 @@ const styles = StyleSheet.create({
   highlightText: {
     fontSize: 15,
     color: '#444',
+  },
+
+  benefitCard: {
+    marginTop: 12,
+    backgroundColor: '#F7F8FC',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#ECECEC',
+  },
+
+  benefitCardFirst: {
+    marginTop: 16,
+  },
+
+  benefitTitle: {
+    fontSize: 15,
+    color: '#1F1F2E',
+    marginBottom: 6,
+  },
+
+  benefitDescription: {
+    fontSize: 14,
+    color: '#666',
+    lineHeight: 20,
+  },
+
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 14,
+  },
+
+  stepBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.primary.main,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+    marginTop: 1,
+  },
+
+  stepBadgeText: {
+    color: '#FFF',
+    fontSize: 13,
+  },
+
+  stepText: {
+    flex: 1,
+    fontSize: 15,
+    color: '#444',
+    lineHeight: 22,
+  },
+
+  faqItem: {
+    borderWidth: 1,
+    borderColor: '#ECECEC',
+    borderRadius: 14,
+    marginBottom: 10,
+    overflow: 'hidden',
+    backgroundColor: '#F7F8FC',
+  },
+
+  faqItemExpanded: {
+    borderColor: colors.primary.main,
+    borderLeftWidth: 4,
+  },
+
+  faqHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+
+  faqQuestion: {
+    flex: 1,
+    fontSize: 14,
+    color: '#1F1F2E',
+    paddingRight: 12,
+  },
+
+  faqQuestionExpanded: {
+    color: colors.primary.main,
+  },
+
+  faqToggle: {
+    fontSize: 22,
+    color: colors.primary.main,
+    width: 24,
+    textAlign: 'center',
+  },
+
+  faqToggleExpanded: {
+    color: colors.primary.main,
+  },
+
+  faqAnswer: {
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    fontSize: 14,
+    color: '#666',
+    lineHeight: 20,
+  },
+
+  testimonialCard: {
+    backgroundColor: '#F7F8FC',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#ECECEC',
+    marginBottom: 12,
+  },
+
+  testimonialCardLast: {
+    marginBottom: 0,
+  },
+
+  testimonialContent: {
+    fontSize: 14,
+    color: '#444',
+    lineHeight: 21,
+    fontStyle: 'italic',
+  },
+
+  testimonialClient: {
+    marginTop: 10,
+    fontSize: 13,
+    color: colors.primary.main,
   },
 
   priceCard: {

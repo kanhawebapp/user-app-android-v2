@@ -1,7 +1,7 @@
 export interface ServiceCategory {
   id: string;
   name: string;
-  slug: string;
+  slug?: string;
 }
 
 /**
@@ -9,7 +9,7 @@ export interface ServiceCategory {
  */
 export interface ServiceAstrologer {
   id: string;
-  name: string;
+  name?: string;
   displayName?: string;
   profilePic?: string;
   experience?: number;
@@ -30,6 +30,24 @@ export interface ServiceAstrologerMapping {
   astrologer: ServiceAstrologer;
 }
 
+export interface ServiceFAQ {
+  question: string;
+  answer: string;
+  __typename?: string;
+}
+
+export interface ServiceTestimonial {
+  content: string;
+  clientName: string;
+  __typename?: string;
+}
+
+export interface ServiceBenefit {
+  title: string;
+  description: string;
+  __typename?: string;
+}
+
 export interface Service {
   id: string;
   name: string;
@@ -37,7 +55,18 @@ export interface Service {
   image?: string;
   description?: string;
   longText?: string;
+  details?: string | null;
+  highlights?: string[] | null;
+  duration?: string | null;
+  mode?: string | null;
+  bestFor?: string | null;
+  practitioner?: string | null;
+  howItWorks?: string[] | null;
+  faqs?: ServiceFAQ[] | null;
+  testimonials?: ServiceTestimonial[] | null;
+  benefits?: ServiceBenefit[] | null;
   price: number;
+  isActive?: boolean;
 
   category?: ServiceCategory;
 
