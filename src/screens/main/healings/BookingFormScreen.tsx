@@ -12,6 +12,7 @@ import { colors } from '../../../theme';
 import { useCreateServiceBooking } from '../../../services/api/healingServices/serviceBooking/useServiceBooking';
 import { GoBack } from '../../../components';
 import { useToast } from '../../../context/ToastContext';
+import { useAuthStore } from '../../../stores/auth.store';
 
 interface BookingFormScreenProps {
   service: {
@@ -62,6 +63,7 @@ const BookingFormScreen: React.FC<BookingFormScreenProps> = ({
   });
 
   const { showSuccess, showError } = useToast();
+  const userId = useAuthStore(state => state.user?.id);
 
   const { submitBooking, loading } = useCreateServiceBooking();
 
@@ -91,8 +93,24 @@ const BookingFormScreen: React.FC<BookingFormScreenProps> = ({
       return;
     }
 
+    if (!userId) {
+      showError('Unable to continue. Please login again.');
+      return;
+    }
+
     try {
-      const response = await submitBooking(formData);
+      const response = await submitBooking({
+        serviceId: formData.serviceId,
+        userId,
+        name: formData.name,
+        dob: formData.dob,
+        pob: formData.pob,
+        phone: formData.phone,
+        gender: formData.gender,
+        concern: formData.concern,
+        email: formData.email,
+        tob: formData.tob,
+      });
       onSubmit(response);
     } catch (error) {
       // console.log('Booking submit error:', error);

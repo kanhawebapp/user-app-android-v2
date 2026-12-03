@@ -181,7 +181,7 @@ const RemediesScreen: React.FC<RemediesScreenProps> = ({
           onPress={onNavigateToMyBookings}
         >
           <Text style={styles.bookingButtonText} weight="medium">
-            My Bookings ({bookings?.length || 0})
+            My Bookings 
           </Text>
         </TouchableOpacity>
       </View>

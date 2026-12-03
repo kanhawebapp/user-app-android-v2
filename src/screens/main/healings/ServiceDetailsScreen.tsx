@@ -1,11 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   ScrollView,
   TouchableOpacity,
   Image,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 
@@ -13,10 +12,9 @@ import { Text } from '../../../components/Text';
 import { colors } from '../../../theme';
 import { API_BASE_URL } from '../../../constants/api.constants';
 import { GoBack } from '../../../components';
-import { useToast } from '../../../context/ToastContext';
-import { useCreateServiceBooking } from '../../../services/api/healingServices/serviceBooking/useServiceBooking';
-import { CreateServiceBookingInput } from '../../../services/api/healingServices/serviceBooking/serviceBooking.types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ServiceBookingDetailsModal from './components/ServiceBookingDetailsModal';
+
 const BASE_IMAGE_URL = API_BASE_URL.DEVELOPMENT;
 const GST_PERCENTAGE = 18;
 
@@ -48,14 +46,8 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
   onBack,
   onConfirmBooking,
 }) => {
-  const { showError } = useToast();
-  const { submitBooking, loading } = useCreateServiceBooking();
   const insets = useSafeAreaInsets();
-
-  // Synchronous in-flight guard: the hook's `loading` state only disables
-  // the button after the next render; this ref also blocks a second tap
-  // that lands before that re-render.
-  const isSubmittingRef = useRef(false);
+  const [showDetailsForm, setShowDetailsForm] = useState(false);
 
   if (!service) {
     return null;
@@ -65,69 +57,11 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
   const totalPrice = service.price + gstAmount;
 
   /**
-   * "Confirm Booking" creates the booking through the existing
-   * `CreateServiceBooking` mutation - same payload the Payment Screen
-   * used before (placeholder contact fields, `serviceId` from this
-   * screen's service) - then hands the created booking id to the flow.
+   * "Confirm Booking" opens the user details form. Booking creation
+   * (`CreateServiceBooking`) runs after the user submits that form.
    */
-  const handleConfirmBooking = async () => {
-    if (isSubmittingRef.current) {
-      return;
-    }
-
-    if (!service.id) {
-      showError('Unable to continue. Please select a service again.');
-
-      return;
-    }
-
-    const payload: CreateServiceBookingInput = {
-      serviceId: service.id,
-
-      name: 'rahul',
-
-      email: 'rishabh@dhwaniastro.com',
-
-      phone: '9999999999',
-
-      dob: '10-01-1999',
-
-      tob: '9999',
-
-      pob: '9999',
-
-      gender: 'male',
-
-      concern: 'male',
-    };
-
-    isSubmittingRef.current = true;
-
-    try {
-      // console.log('SUBMIT BOOKING PAYLOAD:', JSON.stringify(payload, null, 2));
-
-      const response = await submitBooking(payload);
-
-      // console.log(
-      //   'SUBMIT BOOKING RESPONSE:',
-      //   JSON.stringify(response, null, 2),
-      // );
-
-      if (!response?.id) {
-        showError('Booking was not created. Please try again.');
-
-        return;
-      }
-      onConfirmBooking(response.id);
-    } catch (error: any) {
-      console.log('SUBMIT BOOKING ERROR:', error);
-
-      showError(
-        error?.message || 'Unable to create the booking. Please try again.',
-      );
-    } finally {
-      isSubmittingRef.current = false;
-    }
+  const handleConfirmBooking = () => {
+    setShowDetailsForm(true);
   };
 
   return (
@@ -299,17 +233,19 @@ const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
         <TouchableOpacity
           style={styles.confirmButton}
           onPress={handleConfirmBooking}
-          disabled={loading}
           activeOpacity={0.7}>
-          {loading ? (
-            <ActivityIndicator size="small" color="#FFF" />
-          ) : (
-            <Text style={styles.confirmButtonText} weight="semibold">
-              Confirm Booking
-            </Text>
-          )}
+          <Text style={styles.confirmButtonText} weight="semibold">
+            Confirm Booking
+          </Text>
         </TouchableOpacity>
       </View>
+
+      <ServiceBookingDetailsModal
+        visible={showDetailsForm}
+        serviceId={service.id}
+        onClose={() => setShowDetailsForm(false)}
+        onBookingCreated={onConfirmBooking}
+      />
     </View>
   );
 };

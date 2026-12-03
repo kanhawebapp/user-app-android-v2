@@ -62,16 +62,13 @@ import {
 // } from './service-booking.types';
 
 const CREATE_SERVICE_BOOKING = `
-mutation CreateServiceBooking(
-  $input: CreateServiceBookingInput!
-) {
-  createServiceBooking(
-    input: $input
-  ) {
+mutation CreateServiceBooking($input: CreateServiceBookingInput!) {
+  createServiceBooking(input: $input) {
     id
     amount
     paymentStatus
     bookingStatus
+    __typename
   }
 }
 `;

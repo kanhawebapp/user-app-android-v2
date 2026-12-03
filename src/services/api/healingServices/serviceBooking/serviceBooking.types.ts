@@ -1,21 +1,3 @@
-// export interface CreateServiceBookingInput {
-//   serviceId: string;
-//   userId: string;
-//   amount: number;
-//   paymentMethod?: string;
-// }
-
-// export interface ServiceBooking {
-//   id: string;
-//   amount: number;
-//   paymentStatus: string;
-//   bookingStatus: string;
-// }
-
-// export interface CreateServiceBookingResponse {
-//   createServiceBooking: ServiceBooking;
-// }
-
 export type PaymentStatus =
   | 'PENDING'
   | 'SUCCESS'
@@ -29,32 +11,23 @@ export type BookingStatus =
 
 export interface CreateServiceBookingInput {
   serviceId: string;
-
+  userId: string;
   name: string;
-
-  email: string;
-
-  phone: string;
-
   dob: string;
-
-  tob: string;
-
   pob: string;
-
-  gender?: string;
-
-  concern?: string;
+  phone: string;
+  gender: string;
+  concern: string;
+  email?: string;
+  tob?: string;
 }
 
 export interface ServiceBooking {
   id: string;
-
-  amount: number;
-
+  amount: number | null;
   paymentStatus: PaymentStatus;
-
   bookingStatus: BookingStatus;
+  __typename?: string;
 }
 
 export interface CreateServiceBookingResponse {
