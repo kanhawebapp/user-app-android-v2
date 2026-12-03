@@ -23,9 +23,14 @@ interface ServiceCardProps {
     };
   };
   onPress: () => void;
+  onFreeEnquiryPress?: () => void;
 }
 
-export const ServiceCard: React.FC<ServiceCardProps> = ({ service, onPress }) => {
+export const ServiceCard: React.FC<ServiceCardProps> = ({
+  service,
+  onPress,
+  onFreeEnquiryPress,
+}) => {
   return (
     <TouchableOpacity
       activeOpacity={0.9}
@@ -62,11 +67,25 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({ service, onPress }) =>
             ₹{service.price}
           </Text>
 
-          <TouchableOpacity style={styles.button} onPress={onPress}>
-            <Text style={styles.buttonText} weight="semibold">
-              Book Now
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.actionsRow}>
+
+
+            {onFreeEnquiryPress ? (
+              <TouchableOpacity
+                style={styles.button}
+                onPress={onFreeEnquiryPress}>
+                <Text style={styles.buttonText} weight="semibold">
+                  Enquiry
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+
+            <TouchableOpacity style={styles.button} onPress={onPress}>
+              <Text style={styles.buttonText} weight="semibold">
+                Book Now
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
     </TouchableOpacity>
@@ -122,20 +141,27 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 14,
+    gap: 10,
   },
   price: {
     fontSize: 18,
     color: colors.primary.main,
   },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
+  },
   button: {
     backgroundColor: colors.primary.main,
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
   },
   buttonText: {
     color: '#fff',
-    fontSize: 13,
+    fontSize: 12,
   },
 });
 

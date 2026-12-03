@@ -19,6 +19,7 @@ import { useAuthStore } from '../../stores/auth.store';
 import { LoginRequiredModal } from '../../components/Modal';
 import ServiceCard from '../../components/cards/ServiceCard';
 import CategoryCard from '../../components/cards/CategoryCard';
+import HealingEnquiryModal from './healings/components/HealingEnquiryModal';
 
 interface RemediesScreenProps {
   onNavigateToLogin?: () => void;
@@ -56,6 +57,7 @@ const RemediesScreen: React.FC<RemediesScreenProps> = ({
 
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showEnquiryCard, setShowEnquiryCard] = useState(false);
   const [modalMessage, setModalMessage] = useState(
     'Please login to perform this action',
   );
@@ -89,6 +91,11 @@ const RemediesScreen: React.FC<RemediesScreenProps> = ({
           : service?.category,
       });
     });
+  };
+
+  const handleFreeEnquiryPress = () => {
+    // Free Enquiry is available to guests — no login required.
+    setShowEnquiryCard(true);
   };
 
   const handleCategoryPress = (category: Category) => {
@@ -126,6 +133,14 @@ const RemediesScreen: React.FC<RemediesScreenProps> = ({
     <ServiceCard
       service={item}
       onPress={() => handleServicePress(item)}
+      onFreeEnquiryPress={handleFreeEnquiryPress}
+    />
+  );
+
+  const renderFreeEnquiryCard = () => (
+    <HealingEnquiryModal
+      visible={showEnquiryCard}
+      onClose={() => setShowEnquiryCard(false)}
     />
   );
 
@@ -256,6 +271,8 @@ const RemediesScreen: React.FC<RemediesScreenProps> = ({
         onSignupPress={handleSignupPress}
         message={modalMessage}
       />
+
+      {renderFreeEnquiryCard()}
     </View>
   );
 };
