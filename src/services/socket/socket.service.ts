@@ -225,6 +225,17 @@ class SocketService {
       // Non-fatal
     }
 
+    try {
+      const {logMetaConsultationStarted} = require('../meta/MetaAppEvents');
+      logMetaConsultationStarted(
+        'chat',
+        data?.astrologerId || '',
+        currentRoomId,
+      );
+    } catch {
+      // Non-fatal
+    }
+
     console.log(
       '[SocketService] Chat accepted, set shouldNavigateToChat=true, roomId:',
       currentRoomId,

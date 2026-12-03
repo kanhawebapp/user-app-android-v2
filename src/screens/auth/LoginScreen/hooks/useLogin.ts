@@ -7,6 +7,7 @@ import {updateUserProfile} from '../../../../services/api/profile/profile.api';
 import type {User, Gender} from '../../../../types/global.types';
 import {UseLoginProps, UseLoginReturn} from '../loginType';
 import AnalyticsService from '../../../../services/analytics/AnalyticsService';
+import {logMetaCompleteLogin} from '../../../../services/meta/MetaAppEvents';
 
 const mapApiUserToUser = (apiUser: {
   id: string;
@@ -127,6 +128,7 @@ export const useLogin = ({
   const completeLoginFlow = useCallback(() => {
     setIsLoggedIn(true);
     AnalyticsService.logLoginSuccess('otp');
+    logMetaCompleteLogin('phone');
     const userId = useAuthStore.getState().user?.id;
     if (userId) {
       AnalyticsService.setUser(userId);
@@ -273,6 +275,7 @@ export const useLogin = ({
       setOnboardingCompleted(true);
       setIsLoggedIn(true);
       AnalyticsService.logLoginSuccess('guest');
+      logMetaCompleteLogin('guest');
       AnalyticsService.setUser(guestUser.id);
 
       loggingService.info('[Login] Guest login successful', {

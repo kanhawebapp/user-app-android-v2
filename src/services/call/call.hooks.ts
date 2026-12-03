@@ -398,6 +398,7 @@ import {callTimerService} from './call.timer';
 import {resetCallReadyFlag} from './call.queue';
 import {callRecordingService} from './call-recording.service';
 import AnalyticsService from '../analytics/AnalyticsService';
+import {logMetaConsultationStarted} from '../meta/MetaAppEvents';
 
 const stopRingbackSafely = () => {
   try {
@@ -770,6 +771,11 @@ export const useCall = () => {
           console.log('[USER CALL] Status changed to connecting');
 
           AnalyticsService.logCallStarted(
+            eventData?.astro_id || eventData?.astroId || '',
+            normalizedRoomId,
+          );
+          logMetaConsultationStarted(
+            'call',
             eventData?.astro_id || eventData?.astroId || '',
             normalizedRoomId,
           );

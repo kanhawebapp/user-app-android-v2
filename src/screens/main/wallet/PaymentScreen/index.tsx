@@ -23,6 +23,7 @@ import { RAZORPAY_KEY } from '../../../../constants/api.constants';
 import { useRechargeOrder } from '../../../../services/api/recharge/recharge.order.hooks';
 import { openRazorpayCheckout } from '../../../../services/api/recharge/razorpay.service';
 import AnalyticsService from '../../../../services/analytics/AnalyticsService';
+import { logMetaWalletPurchase } from '../../../../services/meta/MetaAppEvents';
 import { RechargePack } from '../../../../services/api/recharge/recharge.types';
 
 // Healing / service APIs (existing)
@@ -647,6 +648,8 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
           payment_type: 'recharge',
           pack_id: data.pack?.id || '',
         });
+        // Meta: only after Razorpay checkout resolves successfully.
+        logMetaWalletPurchase(payableTotal);
 
         onPaymentSuccess?.({
           ...paymentResult,
