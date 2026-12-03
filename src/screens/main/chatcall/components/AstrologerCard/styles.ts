@@ -143,7 +143,7 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
-    color: '#6B6B80',
+    color: '#5a5a5a',
     includeFontPadding: false,
   },
   reviewCount: {
@@ -161,7 +161,7 @@ export const styles = StyleSheet.create({
   statsText: {
     fontSize: 12,
     lineHeight: 16,
-    color: '#8A8A9A',
+    color: '#5a5a5a',
     flexShrink: 1,
     includeFontPadding: false,
   },
@@ -185,11 +185,11 @@ export const styles = StyleSheet.create({
   },
   language: {
     fontSize: 13,
-    color: '#8A8A9A',
+    color: '#5a5a5a',
   },
   skillsText: {
     fontSize: 13,
-    color: '#8A8A9A',
+    color: '#5a5a5a',
     marginTop: 2,
   },
   priceRow: {
@@ -250,7 +250,7 @@ export const styles = StyleSheet.create({
   },
   oldPrice: {
     fontSize: 13,
-    color: '#9E9E9E',
+    color: '#5a5a5a',
     textDecorationLine: 'line-through',
   },
   actionButtons: {

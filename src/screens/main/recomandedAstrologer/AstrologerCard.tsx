@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   skills: {
     textAlign: 'center',
     fontSize: 12,
-    color: '#8A8A9A',
+    color: '#5a5a5a',
     marginBottom: 8,
     width: '100%',
   },
