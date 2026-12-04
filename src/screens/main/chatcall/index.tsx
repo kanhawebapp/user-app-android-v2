@@ -49,6 +49,7 @@ const ChatCallScreen: React.FC<ChatCallScreenProps> = ({
         skills: item.skills || [],
         image: item.profilePic,
         profilePic: item.profilePic,
+        tags: item.tags ?? null,
         availability: 'online',
         // isAvailableForChat: true,
         // isAvailableForCall: true,

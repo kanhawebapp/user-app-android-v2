@@ -17,6 +17,26 @@ import { getAstrologerStatus } from '../../../chat/utils/astrologerStatus';
 
 const ACTION_ICON_COLOR = '#8CC63F';
 
+/** GraphQL `tags` is a String; also tolerate array/null/empty at runtime. */
+const resolveAstrologerTag = (
+  tags?: string | string[] | null,
+): string | null => {
+  if (tags == null) {
+    return null;
+  }
+  if (Array.isArray(tags)) {
+    const first = tags.find(
+      tag => typeof tag === 'string' && tag.trim().length > 0,
+    );
+    return first ? first.trim() : null;
+  }
+  if (typeof tags === 'string') {
+    const trimmed = tags.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  return null;
+};
+
 const getAvailabilityColor = (
   availability: AstrologerAvailability,
   colors: any,
@@ -105,6 +125,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
 
   const languagesDisplay = languages.slice(0, 3).join(', ');
   const skillsDisplay = skills.slice(0, 2).join(', ');
+  const displayTag = resolveAstrologerTag(astrologer.tags);
 
   return (
     <Pressable onPress={() => onCardPress?.(astrologer)}>
@@ -133,11 +154,21 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
 
           {/* Middle: Info */}
           <View style={styles.infoContainer}>
-            <Text
-              style={[styles.name, { color: colors.primary.main }]}
-              numberOfLines={1}>
-              {astrologer.displayName || astrologer.name || 'Astrologer'}
-            </Text>
+            <View style={styles.nameRow}>
+              <Text
+                style={[styles.name, { color: colors.primary.main }]}
+                numberOfLines={1}
+                ellipsizeMode="tail">
+                {astrologer.displayName || astrologer.name || 'Astrologer'}
+              </Text>
+              {!!displayTag && (
+                <View style={styles.tagBadge}>
+                  <Text style={styles.tagText} numberOfLines={1}>
+                    {displayTag}
+                  </Text>
+                </View>
+              )}
+            </View>
 
             <View style={styles.statusContainer}>
               <View

@@ -14,10 +14,29 @@ export const styles = StyleSheet.create({
     marginBottom: 14,
     elevation: 1,
     backgroundColor: colors.common.white,
+    overflow: 'visible',
   },
   cardContent: {
     flexDirection: 'row',
     alignItems: 'flex-start',
+  },
+  // Orange pill on the name row (matches shared UI)
+  tagBadge: {
+    backgroundColor: '#F5A623',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    flexShrink: 0,
+    maxWidth: '55%',
+    // Sit flush on the card's right edge (skip Chat/Call column:
+    // actionButton 48 + gap 12 + actionButton 48 + marginLeft 4)
+    marginRight: -(48 + 12 + 48 + 4),
+  },
+  tagText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+    includeFontPadding: false,
   },
   avatarContainer: {
     width: 68,
@@ -101,17 +120,24 @@ export const styles = StyleSheet.create({
     marginLeft: 10,
     minWidth: 0,
     justifyContent: 'flex-start',
+    overflow: 'visible',
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+    minWidth: 0,
+    zIndex: 2,
+    overflow: 'visible',
   },
   name: {
     fontSize: 16,
     fontWeight: '700',
     color: '#2D1B4E',
     flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
   },
   statusContainer: {
     flexDirection: 'row',

@@ -23,6 +23,7 @@ export const GET_ASTROLOGERS = `
         isChatActive
         isCallActive
         isLiveActive
+        tags
         activeOffer {
           id
           offerName
@@ -65,6 +66,7 @@ export const GET_ASTROLOGERS_FOR_USER = `
         isChatActive
         isCallActive
         isLiveActive
+        tags
         activeOffer {
           id
           offerName

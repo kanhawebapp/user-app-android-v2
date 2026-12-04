@@ -32,6 +32,8 @@ export interface Astrologer {
   skills: string[];
   image: string;
   profilePic:string;
+  /** API returns String; runtime may also send array — normalize before display */
+  tags?: string | string[] | null;
 
   availability: string;
   isAvailableForChat: boolean;

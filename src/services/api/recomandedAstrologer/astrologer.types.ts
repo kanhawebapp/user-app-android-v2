@@ -47,10 +47,13 @@ export interface Astrologer {
   id: string;
   profilePic: string;
   name: string;
+  displayName?: string;
   experience: number;
   rating: number;
   skills: string[];
   languages: string[];
+  /** GraphQL scalar String — e.g. "Top astro" */
+  tags?: string | null;
 
   activeOffer?: ActiveOffer | null;
   pricing: AstrologerPricing[];
