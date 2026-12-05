@@ -13,7 +13,16 @@ import { Icon } from '../../../../../components/Icon';
 import images from '../../../../../assets/images';
 import { API_BASE_URL } from '../../../../../constants/api.constants';
 import { getAstrologerPrice, isFreeCurrentPrice } from '../../../astrologerProfile/utils/astrologerPricing';
-import { getAstrologerStatus } from '../../../chat/utils/astrologerStatus';
+import {
+  getAstrologerStatus,
+  OFFLINE_STATUS_COLOR,
+} from '../../../chat/utils/astrologerStatus';
+
+/** Soften offline red fill slightly; keep the same shade. */
+const getActionBackgroundColor = (backgroundColor: string): string =>
+  backgroundColor === OFFLINE_STATUS_COLOR
+    ? 'rgba(239, 68, 68, 0.7)'
+    : backgroundColor;
 
 /** GraphQL `tags` is a String; also tolerate array/null/empty at runtime. */
 const resolveAstrologerTag = (
@@ -246,7 +255,9 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
                   styles.actionIconCircle,
                   {
                     borderWidth: 0,
-                    backgroundColor: chatActionColors.backgroundColor,
+                    backgroundColor: getActionBackgroundColor(
+                      chatActionColors.backgroundColor,
+                    ),
                   },
                 ]}>
                 <Icon
@@ -280,7 +291,9 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
                   styles.actionIconCircle,
                   {
                     borderWidth: 0,
-                    backgroundColor: callActionColors.backgroundColor,
+                    backgroundColor: getActionBackgroundColor(
+                      callActionColors.backgroundColor,
+                    ),
                   },
                 ]}>
                 <Icon
