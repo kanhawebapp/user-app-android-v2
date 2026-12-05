@@ -30,6 +30,8 @@ const images = {
   RudraNew: require('./rudranew.png'),
   Laal: require('./laal.png'),
   Kp: require('./kp.png'),
+  Kaalsarp: require('./kaalsarp.png'),
+  PitraDosha: require('./pitradosh.png'),
 };
 
 // const bottomImg ={

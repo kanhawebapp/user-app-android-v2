@@ -69,6 +69,18 @@ const CALCULATORS: CalculatorCard[] = [
     subtitle: 'Krishnamurti Paddhati planets & houses',
     image: images.Kp,
   },
+  {
+    id: 'kaalsarp',
+    title: 'Kaal Sarp Calculator',
+    subtitle: 'Check Kaal Sarp Dosha in your Kundli',
+    image: images.Kaalsarp,
+  },
+  {
+    id: 'pitradosha',
+    title: 'Pitra Dosha Calculator',
+    subtitle: 'Check Pitra Dosha in your Kundli',
+    image: images.PitraDosha,
+  },
 ];
 
 export interface AstrologyCalculatorProps {

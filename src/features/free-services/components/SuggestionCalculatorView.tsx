@@ -26,6 +26,8 @@ import {
 } from '../hooks/useSuggestionCalculator';
 import {useLalKitab} from '../hooks/useLalKitab';
 import {useKpCalculator} from '../hooks/useKpCalculator';
+import KalsarpaDoshaView from './KalsarpaDoshaView';
+import PitraDoshaView from './PitraDoshaView';
 import {
   getSuggestionCalculatorTitle,
   hasRudrakshaSuggestion,
@@ -1072,6 +1074,12 @@ const SuggestionCalculatorView: React.FC<SuggestionCalculatorViewProps> = ({
     }
     if (calculatorKind === 'kp') {
       return <KpCalculatorBody result={result} />;
+    }
+    if (calculatorKind === 'kaalsarp') {
+      return <KalsarpaDoshaView result={result} serviceTitle={serviceTitle} onBack={onBack} />;
+    }
+    if (calculatorKind === 'pitradosha') {
+      return <PitraDoshaView result={result} serviceTitle={serviceTitle} onBack={onBack} />;
     }
     return (
       <RemedyCalculatorBody
