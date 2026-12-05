@@ -16,10 +16,7 @@ import {
   getAstrologerPrice,
   isFreeCurrentPrice,
 } from '../astrologerProfile/utils/astrologerPricing';
-import {
-  ACTION_ENABLED_COLOR,
-  getAstrologerStatus,
-} from '../chat/utils/astrologerStatus';
+import {getAstrologerStatus} from '../chat/utils/astrologerStatus';
 
 interface AstrologerCardProps {
   item: {
@@ -117,7 +114,10 @@ const AstrologerCard: React.FC<AstrologerCardProps> = ({
         disabled={!canChat}
         style={[
           styles.chatBtn,
-          {borderColor: chatActionColors.borderColor},
+          {
+            borderWidth: 0,
+            backgroundColor: chatActionColors.backgroundColor,
+          },
           !canChat && styles.disabledBtn,
         ]}
         onPress={() => {
@@ -128,11 +128,7 @@ const AstrologerCard: React.FC<AstrologerCardProps> = ({
         <Text
           style={[
             styles.chatBtnText,
-            {
-              color: canChat
-                ? ACTION_ENABLED_COLOR
-                : chatActionColors.textColor,
-            },
+            {color: chatActionColors.onBackgroundColor},
           ]}>
           Chat
         </Text>
@@ -244,8 +240,7 @@ const styles = StyleSheet.create({
     width: '90%',
     height: 36,
     borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: colors.primary.main,
+    borderWidth: 0,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',

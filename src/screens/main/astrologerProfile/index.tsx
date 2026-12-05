@@ -492,20 +492,23 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
             style={[
               styles.actionButton,
               styles.chatActionButton,
-              {borderColor: chatActionColors.borderColor},
+              {
+                borderWidth: 0,
+                backgroundColor: chatActionColors.backgroundColor,
+              },
               !canChat && styles.disabledBtn,
             ]}>
             <View style={styles.actionButtonContent}>
               <Icon
                 name="chatbubble-ellipses-outline"
                 size={20}
-                color={chatActionColors.iconColor}
+                color={chatActionColors.onBackgroundColor}
                 library="Ionicons"
               />
               <Text
                 style={[
                   styles.actionButtonText,
-                  {color: chatActionColors.iconColor},
+                  {color: chatActionColors.onBackgroundColor},
                 ]}>
                 {isFreeCurrentPrice(chatPriceData.currentPrice)
                   ? 'Chat Free'
@@ -527,20 +530,23 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
             style={[
               styles.actionButton,
               styles.callActionButton,
-              {borderColor: callActionColors.borderColor},
+              {
+                borderWidth: 0,
+                backgroundColor: callActionColors.backgroundColor,
+              },
               !canCall && styles.disabledBtn,
             ]}>
             <View style={styles.actionButtonContent}>
               <Icon
                 name="call-outline"
                 size={20}
-                color={callActionColors.iconColor}
+                color={callActionColors.onBackgroundColor}
                 library="Ionicons"
               />
               <Text
                 style={[
                   styles.actionButtonText,
-                  {color: callActionColors.iconColor},
+                  {color: callActionColors.onBackgroundColor},
                 ]}>
                 {isFreeCurrentPrice(callPriceData.currentPrice)
                   ? 'Call Free'

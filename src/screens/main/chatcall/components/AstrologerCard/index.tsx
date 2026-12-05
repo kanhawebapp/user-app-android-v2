@@ -245,13 +245,14 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
                 style={[
                   styles.actionIconCircle,
                   {
-                    borderColor: chatActionColors.borderColor,
+                    borderWidth: 0,
+                    backgroundColor: chatActionColors.backgroundColor,
                   },
                 ]}>
                 <Icon
                   name="chatbubbles"
                   size={20}
-                  color={chatActionColors.iconColor}
+                  color={chatActionColors.onBackgroundColor}
                   library="Ionicons"
                   style={styles.actionIcon}
                 />
@@ -259,7 +260,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               <Text
                 style={[
                   styles.buttonText,
-                  { color: chatActionColors.textColor },
+                  { color: chatActionColors.backgroundColor },
                 ]}>
                 {CHAT_CALL_LABELS.CARD_CHAT}
               </Text>
@@ -278,13 +279,14 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
                 style={[
                   styles.actionIconCircle,
                   {
-                    borderColor: callActionColors.borderColor,
+                    borderWidth: 0,
+                    backgroundColor: callActionColors.backgroundColor,
                   },
                 ]}>
                 <Icon
                   name="call"
                   size={20}
-                  color={callActionColors.iconColor}
+                  color={callActionColors.onBackgroundColor}
                   library="Ionicons"
                   style={styles.actionIcon}
                 />
@@ -292,7 +294,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               <Text
                 style={[
                   styles.buttonText,
-                  { color: callActionColors.textColor },
+                  { color: callActionColors.backgroundColor },
                 ]}>
                 {CHAT_CALL_LABELS.CARD_CALL}
               </Text>

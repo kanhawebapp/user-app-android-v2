@@ -45,6 +45,9 @@ export const getAstrologerStatus = (astrologer: any) => {
   const getActionColors = (enabled: boolean) => {
     if (!isOnline) {
       return {
+        // Fill uses former border color; white text for contrast on red
+        backgroundColor: OFFLINE_STATUS_COLOR,
+        onBackgroundColor: '#FFFFFF',
         borderColor: OFFLINE_STATUS_COLOR,
         iconColor: OFFLINE_STATUS_COLOR,
         textColor: OFFLINE_STATUS_COLOR,
@@ -53,6 +56,9 @@ export const getAstrologerStatus = (astrologer: any) => {
 
     if (enabled) {
       return {
+        // Fill uses former border color; white text for contrast on green
+        backgroundColor: ACTION_ENABLED_COLOR,
+        onBackgroundColor: '#FFFFFF',
         borderColor: ACTION_ENABLED_COLOR,
         iconColor: ACTION_ENABLED_COLOR,
         textColor: '#000000',
@@ -60,6 +66,9 @@ export const getAstrologerStatus = (astrologer: any) => {
     }
 
     return {
+      // Fill uses former border color; dark text for contrast on grey
+      backgroundColor: ACTION_DISABLED_GREY,
+      onBackgroundColor: '#4B5563',
       borderColor: ACTION_DISABLED_GREY,
       iconColor: ACTION_DISABLED_TEXT_GREY,
       textColor: ACTION_DISABLED_TEXT_GREY,
