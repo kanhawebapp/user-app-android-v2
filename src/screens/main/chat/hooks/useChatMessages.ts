@@ -14,6 +14,19 @@ const generateId = (): string => {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
 };
 
+const WELCOME_MESSAGES = [
+  {
+    sender: 'Astrologer',
+    message:
+      '🙏 Namaste! Dhwani Astro mein aapka hardik swagat hai. ',
+  },
+  {
+    sender: 'Astrologer',
+    message:
+      '✨ Hamare astrologer aapki request review kar rahe hain aur jald hi aapse connect honge.',
+  },
+];
+
 export const useChatMessages = ({
   socket,
   roomId,
@@ -46,21 +59,23 @@ export const useChatMessages = ({
     setMessages([]);
   }, []);
 
-  // Greeting message when chat becomes active
+  // Greeting messages when chat becomes active
   useEffect(() => {
     if (messages.length === 0 && chatStatus === 'active') {
-      const greeting: ChatMessage = {
-        id: 'greeting',
-        text: `Hello! I'm ${astrologerName}. I've received your request. Your birth details show interesting patterns. How can I help you today?`,
-        sender: 'astrologer',
-        timestamp: new Date(),
-        read: true,
-        isLiked: false,
-        status: 'delivered',
-      };
-      setMessages([greeting]);
+      const greetingMessages: ChatMessage[] = WELCOME_MESSAGES.map(
+        (msg, index) => ({
+          id: `greeting-${index}`,
+          text: msg.message,
+          sender: 'astrologer' as const,
+          timestamp: new Date(),
+          read: true,
+          isLiked: false,
+          status: 'delivered' as const,
+        }),
+      );
+      setMessages(greetingMessages);
     }
-  }, [messages.length, chatStatus, astrologerName]);
+  }, [messages.length, chatStatus]);
 
   // Input change handler with typing indicator
   const handleInputChange = useCallback(
