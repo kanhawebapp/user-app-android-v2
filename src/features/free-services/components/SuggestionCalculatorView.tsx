@@ -107,10 +107,11 @@ const FieldRow = React.memo(
       <View style={styles.fieldRow}>
         <Text
           variant="caption"
+          weight="semibold"
           style={[styles.fieldLabel, {color: labelColor}]}>
           {label}
         </Text>
-        <Text variant="bodySmall" weight="medium" style={{color: valueColor}}>
+        <Text variant="bodySmall" style={[styles.fieldValue, {color: valueColor}]}>
           {display}
         </Text>
       </View>
@@ -1189,13 +1190,24 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   fieldRow: {
-    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(0,0,0,0.05)',
   },
   fieldLabel: {
-    marginBottom: 4,
+    flex: 1,
+    marginRight: 12,
     textTransform: 'uppercase',
-    letterSpacing: 0.3,
+    letterSpacing: 0.4,
     fontSize: 11,
+  },
+  fieldValue: {
+    flex: 1.2,
+    textAlign: 'right',
+    lineHeight: 18,
   },
   rowBetween: {
     flexDirection: 'row',
