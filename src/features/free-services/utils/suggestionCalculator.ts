@@ -8,12 +8,21 @@ import type {
 } from '../../../services/api/astrologyApi/astrology.types';
 import {resolveBirthDetailsPayload} from './birthDetails';
 
-export type SuggestionCalculatorKind = 'gem' | 'puja' | 'rudraksha';
+export type SuggestionCalculatorKind =
+  | 'gem'
+  | 'puja'
+  | 'rudraksha'
+  | 'lalkitab'
+  | 'kp';
 
 export const isSuggestionCalculatorKind = (
   value: unknown,
 ): value is SuggestionCalculatorKind =>
-  value === 'gem' || value === 'puja' || value === 'rudraksha';
+  value === 'gem' ||
+  value === 'puja' ||
+  value === 'rudraksha' ||
+  value === 'lalkitab' ||
+  value === 'kp';
 
 export const getSuggestionCalculatorTitle = (
   kind: SuggestionCalculatorKind,
@@ -25,6 +34,10 @@ export const getSuggestionCalculatorTitle = (
       return 'Puja & Anusthan Calculator';
     case 'rudraksha':
       return 'Rudraksha Calculator';
+    case 'lalkitab':
+      return 'Lal Kitab Calculator';
+    case 'kp':
+      return 'KP Calculator';
     default:
       return 'Astrology Calculator';
   }
@@ -40,6 +53,10 @@ export const getSuggestionSubmitLabel = (
       return 'GET PUJA RECOMMENDATION';
     case 'rudraksha':
       return 'GET RUDRAKSHA RECOMMENDATION';
+    case 'lalkitab':
+      return 'GET LAL KITAB REPORT';
+    case 'kp':
+      return 'GET KP REPORT';
     default:
       return 'GET RECOMMENDATION';
   }

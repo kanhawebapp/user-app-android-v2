@@ -48,6 +48,9 @@ import type {
   SadhesatiLifeDetailsResponse,
   SadhesatiRemediesResponse,
   BasicGemSuggestionResponse,
+  KpHouseSignificatorResponse,
+  KpPlanetsResponse,
+  KpRequestPayload,
   PujaSuggestionResponse,
   RudrakshaSuggestionResponse,
 } from './astrology.types';
@@ -1041,5 +1044,33 @@ export const getRudrakshaSuggestion = async (
     '/v1/rudraksha_suggestion',
     payload,
     getSuggestionHeaders(),
+  );
+};
+
+// ============================================
+// KP (Krishnamurti Paddhati) endpoints
+// https://json.astrologyapi.com/v1/kp_planets
+// https://json.astrologyapi.com/v1/kp_house_significator
+// ============================================
+
+const requestKp = <T>(
+  endpoint: string,
+  payload: KpRequestPayload,
+): Promise<T> => requestAstrology<T>(endpoint, payload, getSuggestionHeaders());
+
+/** POST /v1/kp_planets — KP planet positions and lords. */
+export const getKpPlanets = async (
+  payload: KpRequestPayload,
+): Promise<KpPlanetsResponse> => {
+  return requestKp<KpPlanetsResponse>('/v1/kp_planets', payload);
+};
+
+/** POST /v1/kp_house_significator — planets signifying each house. */
+export const getKpHouseSignificators = async (
+  payload: KpRequestPayload,
+): Promise<KpHouseSignificatorResponse> => {
+  return requestKp<KpHouseSignificatorResponse>(
+    '/v1/kp_house_significator',
+    payload,
   );
 };

@@ -28,6 +28,8 @@ const images = {
   Gem2: require('./gem2.png'),
   PujaNew: require('./pujanew.png'),
   RudraNew: require('./rudranew.png'),
+  Laal: require('./laal.png'),
+  Kp: require('./kp.png'),
 };
 
 // const bottomImg ={

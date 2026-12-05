@@ -57,6 +57,18 @@ const CALCULATORS: CalculatorCard[] = [
     subtitle: 'Find your recommended bead',
     image: images.RudraNew,
   },
+  {
+    id: 'lalkitab',
+    title: 'Lal Kitab Calculator',
+    subtitle: 'Predictions, debts, houses & planets',
+    image: images.Laal,
+  },
+  {
+    id: 'kp',
+    title: 'KP Calculator',
+    subtitle: 'Krishnamurti Paddhati planets & houses',
+    image: images.Kp,
+  },
 ];
 
 export interface AstrologyCalculatorProps {
@@ -196,9 +208,9 @@ const AstrologyCalculator: React.FC<AstrologyCalculatorProps> = ({style}) => {
         getItemLayout={getItemLayout}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
-        initialNumToRender={3}
-        windowSize={3}
-        maxToRenderPerBatch={3}
+        initialNumToRender={5}
+        windowSize={5}
+        maxToRenderPerBatch={5}
         removeClippedSubviews={false}
       />
 

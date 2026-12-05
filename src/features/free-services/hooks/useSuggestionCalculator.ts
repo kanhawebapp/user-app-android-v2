@@ -24,9 +24,15 @@ import {
   hasCachedResponse,
 } from '../utils/kundliApiCache';
 import {
-  type SuggestionCalculatorKind,
   resolveSuggestionPayload,
+  type SuggestionCalculatorKind,
 } from '../utils/suggestionCalculator';
+
+/** Single-endpoint remedy calculators handled by this hook. */
+export type RemedyCalculatorKind = Extract<
+  SuggestionCalculatorKind,
+  'gem' | 'puja' | 'rudraksha'
+>;
 
 export type SuggestionCalculatorData =
   | BasicGemSuggestionResponse
@@ -42,7 +48,7 @@ export interface UseSuggestionCalculatorReturn {
 }
 
 const requestForKind = (
-  kind: SuggestionCalculatorKind,
+  kind: RemedyCalculatorKind,
   payload: NonNullable<ReturnType<typeof resolveSuggestionPayload>>,
 ): Promise<SuggestionCalculatorData> => {
   switch (kind) {
@@ -56,7 +62,7 @@ const requestForKind = (
 };
 
 export const useSuggestionCalculator = (
-  kind: SuggestionCalculatorKind,
+  kind: RemedyCalculatorKind,
   result: any,
 ): UseSuggestionCalculatorReturn => {
   const language = useAppStore(state => state.language);

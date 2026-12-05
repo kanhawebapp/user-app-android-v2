@@ -921,3 +921,47 @@ export interface RudrakshaSuggestionResponse {
   recommend?: string | null;
   detail?: string | null;
 }
+
+// ============================================
+// KP (Krishnamurti Paddhati) endpoints
+// https://json.astrologyapi.com/v1/kp_planets
+// https://json.astrologyapi.com/v1/kp_house_significator
+//
+// Both accept the shared birth-details payload. Every field is optional so
+// missing / null / empty values can be skipped in the UI.
+// ============================================
+
+/** Request body shared by KP endpoints. */
+export type KpRequestPayload = AstrologyMuhurtaPayload;
+
+/** One entry of POST /v1/kp_planets. */
+export interface KpPlanet {
+  planet_id?: number | string | null;
+  planet_name?: string | null;
+  /** Decimal degree; prefer formatted_degree when present. */
+  degree?: number | string | null;
+  formatted_degree?: string | null;
+  is_retro?: boolean | string | number | null;
+  norm_degree?: number | string | null;
+  formatted_norm_degree?: string | null;
+  house?: number | string | null;
+  sign?: string | null;
+  sign_lord?: string | null;
+  nakshatra?: string | null;
+  nakshatra_lord?: string | null;
+  charan?: number | string | null;
+  sub_lord?: string | null;
+  sub_sub_lord?: string | null;
+}
+
+/** POST /v1/kp_planets returns one entry per planet (incl. Ascendant). */
+export type KpPlanetsResponse = KpPlanet[];
+
+/** One entry of POST /v1/kp_house_significator. */
+export interface KpHouseSignificator {
+  house_id?: number | string | null;
+  significators?: (string | null)[] | string | null;
+}
+
+/** POST /v1/kp_house_significator returns one entry per house. */
+export type KpHouseSignificatorResponse = KpHouseSignificator[];
