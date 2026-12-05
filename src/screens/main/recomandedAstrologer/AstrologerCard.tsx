@@ -93,6 +93,10 @@ const AstrologerCard: React.FC<AstrologerCardProps> = ({
         </Text>
       </View>
 
+      <Text numberOfLines={1} style={styles.orders}>
+        {(Number(item?.totalSessions) || 0) + 425} + Orders
+      </Text>
+
       <Text numberOfLines={1} style={styles.skills}>
         {skillsList.slice(0, 2).join(', ')}
         {skillsList.length > 2 ? '...' : ''}
@@ -206,6 +210,14 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  orders: {
+    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#1A1A1A',
+    marginBottom: 4,
+    width: '100%',
   },
   skills: {
     textAlign: 'center',
