@@ -23,6 +23,7 @@ query GetAstrologerById($id: String!) {
     skills
     languages
     problems
+    totalSessions
 
     isBusy
     isOnline

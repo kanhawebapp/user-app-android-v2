@@ -178,6 +178,16 @@ export const styles = StyleSheet.create({
   disabledBtn: {
     opacity: 0.5,
   },
+  ordersText: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  ordersContainer: {
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    marginBottom: 4,
+  },
 });
 
 export default styles;

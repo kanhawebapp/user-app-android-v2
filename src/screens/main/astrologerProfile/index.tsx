@@ -1,54 +1,56 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, {useState, useCallback, useMemo, useEffect} from 'react';
 import {
   View,
   ScrollView,
   StatusBar,
   ActivityIndicator,
   TouchableOpacity,
-  RefreshControl
+  RefreshControl,
 } from 'react-native';
 import RenderHTML from 'react-native-render-html';
-import { useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, useTheme } from '../../../theme';
-import { Icon } from '../../../components/Icon';
-import { Text } from '../../../components/Text';
-import { styles } from './styles';
-import type { AstrologerProfileScreenProps } from './types';
-import { useAstrologerDetails } from '../../../services/api/astrologerProfile/useAstrologerDetails';
-import { useGifts } from '../../../services/api/gift/useGifts';
-import { Gift } from '../../../services/api/gift/gift.types';
-import { Header } from './components/Header';
-import { ProfileSection } from './components/ProfileSection';
-import { SkillsSection } from './components/SkillsSection';
-import { LanguagesSection } from './components/LanguagesSection';
-import { ReviewsSection } from './components/ReviewsSection';
-import { useConsultationFlow } from '../call/hooks/useConsultationFlow';
-import { ChatRequestModal } from '../../../components/Modal';
-import { DEFAULTS } from '../../../constants/app.constants';
-import { getAstrologerPrice, isFreeCurrentPrice } from './utils/astrologerPricing';
-import { useSendGift } from '../../../services/api/sendGift/useSendGift';
-import { useProfile } from '../../../services/api/profile/profile.hooks';
-import { useFollowAstrologer } from '../../../services/api/followAstrologer/useFollowAstrologer';
-import { useFollowersCount } from '../../../services/api/followersCount/followers-count.hook';
-import { API_BASE_URL } from '../../../constants/api.constants';
-import { getAstrologerStatus } from '../chat/utils/astrologerStatus';
+import {useWindowDimensions} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {colors, useTheme} from '../../../theme';
+import {Icon} from '../../../components/Icon';
+import {Text} from '../../../components/Text';
+import {styles} from './styles';
+import type {AstrologerProfileScreenProps} from './types';
+import {useAstrologerDetails} from '../../../services/api/astrologerProfile/useAstrologerDetails';
+import {useGifts} from '../../../services/api/gift/useGifts';
+import {Gift} from '../../../services/api/gift/gift.types';
+import {Header} from './components/Header';
+import {ProfileSection} from './components/ProfileSection';
+import {SkillsSection} from './components/SkillsSection';
+import {LanguagesSection} from './components/LanguagesSection';
+import {ReviewsSection} from './components/ReviewsSection';
+import {useConsultationFlow} from '../call/hooks/useConsultationFlow';
+import {ChatRequestModal} from '../../../components/Modal';
+import {DEFAULTS} from '../../../constants/app.constants';
+import {
+  getAstrologerPrice,
+  isFreeCurrentPrice,
+} from './utils/astrologerPricing';
+import {useSendGift} from '../../../services/api/sendGift/useSendGift';
+import {useProfile} from '../../../services/api/profile/profile.hooks';
+import {useFollowAstrologer} from '../../../services/api/followAstrologer/useFollowAstrologer';
+import {useFollowersCount} from '../../../services/api/followersCount/followers-count.hook';
+import {API_BASE_URL} from '../../../constants/api.constants';
+import {getAstrologerStatus} from '../chat/utils/astrologerStatus';
 import AnalyticsService from '../../../services/analytics/AnalyticsService';
 import useScreenTracking from '../../../services/analytics/hooks/useScreenTracking';
-import { useToast } from '../../../context/ToastContext';
-import { applyWalletBalanceCoins } from '../../../services/api/wallet/wallet.hooks';
-import { useAuthStore } from '../../../stores/auth.store';
+import {useToast} from '../../../context/ToastContext';
+import {applyWalletBalanceCoins} from '../../../services/api/wallet/wallet.hooks';
+import {useAuthStore} from '../../../stores/auth.store';
 
 const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
   astrologer,
   onBack,
   onNavigateToSendGift,
-
 }) => {
   const theme = useTheme();
   const colors = theme.colors;
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const {width} = useWindowDimensions();
   const [refreshing, setRefreshing] = useState(false);
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const [showChatRequestModal, setShowChatRequestModal] = useState(false);
@@ -56,13 +58,12 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
     'chat',
   );
 
-  const { profile } = useProfile();
-  const { data, loading } = useAstrologerDetails(astrologer?.id);
-  const { data: gifts, loading: giftLoading } = useGifts();
-  const { submitGift, loading: sendGiftLoading } =
-    useSendGift();
+  const {profile} = useProfile();
+  const {data, loading} = useAstrologerDetails(astrologer?.id);
+  const {data: gifts, loading: giftLoading} = useGifts();
+  const {submitGift, loading: sendGiftLoading} = useSendGift();
 
-  const { showSuccess, showError, showInfo } = useToast();
+  const {showSuccess, showError, showInfo} = useToast();
 
   useScreenTracking('astrologer_profile');
   useEffect(() => {
@@ -83,7 +84,7 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
       displayName: (data as any).displayName || astrologer?.displayName,
     };
   }, [data, astrologer]);
-  const { submitConsultationRequest, loading: consultationLoading } =
+  const {submitConsultationRequest, loading: consultationLoading} =
     useConsultationFlow();
 
   const chatPricing = useMemo(() => {
@@ -115,7 +116,6 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
     [astrologerData],
   );
 
-
   console.log('CHAT PRICE DATA =>', chatPriceData);
   const callPriceData = useMemo(
     () => getAstrologerPrice(astrologer, 'CALL'),
@@ -128,7 +128,6 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
       : `${API_BASE_URL.DEVELOPMENT}${astrologerData?.profilePic}`
     : null;
 
-
   const {
     isFollowing,
     follow,
@@ -136,10 +135,7 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
     checkFollowStatus,
     loading: followLoading,
   } = useFollowAstrologer();
-  const {
-    followersCount,
-    fetchFollowersCount,
-  } = useFollowersCount();
+  const {followersCount, fetchFollowersCount} = useFollowersCount();
 
   useEffect(() => {
     if (data?.id) {
@@ -159,22 +155,24 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
         await unfollow(data.id);
         AnalyticsService.logFollow(data.id, 'unfollow');
         showSuccess(
-          `You have unfollowed ${data?.displayName || data?.name || 'Astrologer'}`,
+          `You have unfollowed ${
+            data?.displayName || data?.name || 'Astrologer'
+          }`,
         );
       } else {
         await follow(data.id);
         AnalyticsService.logFollow(data.id, 'follow');
         showSuccess(
-          `You are now following ${data?.displayName || data?.name || 'Astrologer'}`,
+          `You are now following ${
+            data?.displayName || data?.name || 'Astrologer'
+          }`,
         );
       }
 
       await fetchFollowersCount(data.id);
     } catch (error: any) {
       console.log(error);
-      showError(
-        error?.message || 'Something went wrong. Please try again.',
-      );
+      showError(error?.message || 'Something went wrong. Please try again.');
     }
   }, [
     data?.id,
@@ -267,16 +265,8 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
 
       showSuccess(`${gift.name} sent successfully 🎁`);
     },
-    [
-      data?.id,
-      profile?.id,
-      submitGift,
-      showSuccess,
-      showError,
-      showInfo,
-    ],
+    [data?.id, profile?.id, submitGift, showSuccess, showError, showInfo],
   );
-
 
   if (loading && !astrologerData) {
     return (
@@ -296,7 +286,7 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
 
   return (
     <View
-      style={[styles.container, { backgroundColor: colors.background.primary }]}>
+      style={[styles.container, {backgroundColor: colors.background.primary}]}>
       <StatusBar
         translucent
         backgroundColor="transparent"
@@ -317,15 +307,9 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
             colors={[colors.primary.main]} // Android
             tintColor={colors.primary.main} // iOS
           />
-        }
-      >
+        }>
         <View style={styles.headerContainer}>
-          <Header
-            data={data}
-            onBack={onBack}
-            followersCount={followersCount}
-
-          />
+          <Header data={data} onBack={onBack} followersCount={followersCount} />
 
           <ProfileSection
             astrologerData={astrologerData}
@@ -336,6 +320,12 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
             followLoading={followLoading}
             onFollowPress={handleFollow}
           />
+
+          <View style={styles.ordersContainer}>
+            <Text style={[styles.ordersText, {color: colors.text.primary}]}>
+              {(Number(astrologerData?.totalSessions) || 0) + 425} + Orders
+            </Text>
+          </View>
 
           <SkillsSection skills={astrologerData?.skills} />
 
@@ -373,7 +363,8 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
                         color: colors.primary.main,
                       },
                     ]}>
-                    Charges : {isFreeCurrentPrice(chatPriceData.currentPrice)
+                    Charges :{' '}
+                    {isFreeCurrentPrice(chatPriceData.currentPrice)
                       ? 'Free'
                       : `${Currency}${chatPriceData.currentPrice}/min`}
                   </Text>
@@ -390,16 +381,14 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
         </View>
 
         <View style={styles.infoSection}>
-          <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>
+          <Text style={[styles.sectionTitle, {color: colors.text.primary}]}>
             About
           </Text>
 
           <View style={styles.infoCard}>
             <View
               style={
-                aboutExpanded
-                  ? undefined
-                  : { maxHeight: 72, overflow: 'hidden' }
+                aboutExpanded ? undefined : {maxHeight: 72, overflow: 'hidden'}
               }>
               <RenderHTML
                 contentWidth={width - 64}
@@ -441,16 +430,13 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
             <View style={styles.aboutStatsRow}>
               <View style={styles.aboutStatItem}>
                 <Text
-                  style={[
-                    styles.aboutStatValue,
-                    { color: colors.text.primary },
-                  ]}>
+                  style={[styles.aboutStatValue, {color: colors.text.primary}]}>
                   {astrologerData?.experience || 0}+ Years
                 </Text>
                 <Text
                   style={[
                     styles.aboutStatLabel,
-                    { color: colors.text.secondary },
+                    {color: colors.text.secondary},
                   ]}>
                   Experience
                 </Text>
@@ -468,9 +454,7 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
         style={[
           styles.actionContainer,
           {
-            backgroundColor: theme.isDark
-              ? colors.surface.elevated
-              : '#FFFFFF',
+            backgroundColor: theme.isDark ? colors.surface.elevated : '#FFFFFF',
             borderTopColor: colors.border.light,
             borderTopWidth: 1,
             flexDirection: 'row',
@@ -478,8 +462,6 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
             paddingBottom: Math.max(insets.bottom, 8),
           },
         ]}>
-
-
         {!!chatPricing && (
           <TouchableOpacity
             activeOpacity={0.88}

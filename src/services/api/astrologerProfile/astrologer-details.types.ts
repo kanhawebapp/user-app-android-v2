@@ -43,6 +43,8 @@ export interface AstrologerDetails {
 
   vtags?: string;
 
+  totalSessions?: number;
+
   pricing: AstrologerPricing[];
 
   reviews?: AstrologerReview[];
