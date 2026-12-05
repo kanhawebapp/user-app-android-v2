@@ -754,10 +754,10 @@ const RemedyCalculatorBody: React.FC<{
               <Text
                 variant="caption"
                 weight="semibold"
-                style={{color: colors.primary.main, marginBottom: 6}}>
+                style={{color: colors.primary.main, marginBottom: 6, textAlign: 'center'}}>
                 Summary
               </Text>
-              <Text variant="bodySmall" style={{color: colors.text.primary}}>
+              <Text variant="bodySmall" style={{color: colors.text.primary, textAlign: 'center'}}>
                 {pujaSummary}
               </Text>
             </View>
