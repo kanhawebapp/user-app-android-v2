@@ -147,12 +147,10 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               <Image source={profileImage} style={styles.avatarImage} />
             </View>
 
-            {/* <View style={styles.ratingBadge}>
-              <Text style={styles.ratingBadgeText}>
-                {rating.toFixed(2)}
-              </Text>
+            <View style={styles.ratingBadge}>
+              <Text style={styles.ratingBadgeText}>{rating.toFixed(2)}</Text>
               <Text style={styles.ratingBadgeStar}>★</Text>
-            </View> */}
+            </View>
           </View>
 
           {/* Middle: Info */}
@@ -207,13 +205,6 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
                 {languagesDisplay}
                 {languages.length > 3 ? '...' : ''}
               </Text>
-            </View>
-
-            {/* Rating Display */}
-            <View style={styles.ratingDisplay}>
-              <Text style={styles.ratingDisplayStar}>⭐</Text>
-              <Text style={styles.ratingDisplayValue}>{rating.toFixed(1)}</Text>
-              <Text style={styles.ratingDisplayLabel}>Rating</Text>
             </View>
 
             <View style={styles.priceBlock}>

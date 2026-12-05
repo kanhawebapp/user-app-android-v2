@@ -42,6 +42,7 @@ export const styles = StyleSheet.create({
     width: 68,
     alignItems: 'center',
     flexShrink: 0,
+    alignSelf:"center"
   },
   avatar: {
     width: 64,
@@ -68,7 +69,7 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    marginTop: -10,
+    marginTop: 10,
     gap: 2,
     zIndex: 1,
     minWidth: 52,
