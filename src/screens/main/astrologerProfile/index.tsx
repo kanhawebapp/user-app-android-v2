@@ -321,12 +321,6 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
             onFollowPress={handleFollow}
           />
 
-          <View style={styles.ordersContainer}>
-            <Text style={[styles.ordersText, {color: colors.text.primary}]}>
-              {(Number(astrologerData?.totalSessions) || 0) + 425} + Orders
-            </Text>
-          </View>
-
           <SkillsSection skills={astrologerData?.skills} />
 
           <LanguagesSection languages={astrologerData?.languages} />
@@ -439,6 +433,20 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
                     {color: colors.text.secondary},
                   ]}>
                   Experience
+                </Text>
+              </View>
+              <View style={styles.aboutStatDivider} />
+              <View style={styles.aboutStatItem}>
+                <Text
+                  style={[styles.aboutStatValue, {color: colors.text.primary}]}>
+                  {(Number(astrologerData?.totalSessions) || 0) + 425}+
+                </Text>
+                <Text
+                  style={[
+                    styles.aboutStatLabel,
+                    {color: colors.text.secondary},
+                  ]}>
+                  Orders
                 </Text>
               </View>
             </View>
