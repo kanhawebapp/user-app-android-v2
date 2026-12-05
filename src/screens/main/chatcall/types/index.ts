@@ -49,6 +49,7 @@ export interface Astrologer {
   isLiveActive: boolean;
   isChatActive: boolean;
   isCallActive: boolean;
+  totalSessions?: number;
 }
 
 export type AstrologerAvailability = any;

@@ -42,6 +42,7 @@ export interface Astrologer {
   activeOffer?: ActiveOffer | null;
 
   pricing: AstrologerPricing[];
+  totalSessions?: number;
 }
 
 export interface AstrologerSearchInput {

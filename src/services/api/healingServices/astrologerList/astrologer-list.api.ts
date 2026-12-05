@@ -31,6 +31,7 @@ query GetAstrologerListForUser(
       isChatActive
       isCallActive
       isLiveActive
+      totalSessions
       activeOffer {
         id
         offerName

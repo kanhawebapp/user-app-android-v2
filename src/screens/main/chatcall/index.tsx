@@ -64,6 +64,7 @@ const ChatCallScreen: React.FC<ChatCallScreenProps> = ({
         isAvailableForChat: item?.isAvailableForChat,
         isLiveActive: item?.isLiveActive,
         isOnline: item?.isOnline,
+        totalSessions: item.totalSessions,
       };
     });
   }, [data]);

@@ -96,6 +96,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
     availability,
     isAvailableForChat,
     isAvailableForCall,
+    totalSessions,
   } = astrologer;
   const indicatorStyle = getAvailabilityIndicatorStyle(availability);
 
@@ -188,13 +189,12 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
 
 
             <View style={styles.statsRow}>
-              <Text style={[styles.starIcon, { color: colors.warning.main }]}>
-                ★
-              </Text>
-              <Text style={styles.rating}>{rating.toFixed(1)}</Text>
-              <Text style={styles.statsSeparator}>|</Text>
               <Text style={styles.statsText} numberOfLines={1}>
                 {CHAT_CALL_LABELS.CARD_EXPERIENCE} {experience}
+              </Text>
+              <Text style={styles.statsSeparator}>|</Text>
+              <Text style={styles.statsText} numberOfLines={1}>
+                {totalSessions ?? 0} Orders
               </Text>
             </View>
 
@@ -215,6 +215,12 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               </Text>
             </View>
 
+            {/* Rating Display */}
+            <View style={styles.ratingDisplay}>
+              <Text style={styles.ratingDisplayStar}>⭐</Text>
+              <Text style={styles.ratingDisplayValue}>{rating.toFixed(1)}</Text>
+              <Text style={styles.ratingDisplayLabel}>Rating</Text>
+            </View>
 
 
             <View style={styles.priceBlock}>

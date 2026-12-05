@@ -24,6 +24,7 @@ export const GET_ASTROLOGERS = `
         isCallActive
         isLiveActive
         tags
+        totalSessions
         activeOffer {
           id
           offerName
@@ -67,6 +68,7 @@ export const GET_ASTROLOGERS_FOR_USER = `
         isCallActive
         isLiveActive
         tags
+        totalSessions
         activeOffer {
           id
           offerName
