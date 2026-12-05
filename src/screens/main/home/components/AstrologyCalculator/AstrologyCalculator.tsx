@@ -1,0 +1,260 @@
+import React, {useCallback, useMemo, useState} from 'react';
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  Image,
+  type ImageSourcePropType,
+  type ListRenderItemInfo,
+} from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import {useTheme} from '../../../../../theme';
+import {Text} from '../../../../../components/Text';
+import {Card} from '../../../../../components';
+import images from '../../../../../assets/images';
+import KundliPanel from '../../../../../features/free-services/components/KundliPanel';
+import {
+  getSuggestionSubmitLabel,
+  SUGGESTION_FORM_DESCRIPTION,
+  SUGGESTION_FORM_TITLE,
+  type SuggestionCalculatorKind,
+} from '../../../../../features/free-services/utils/suggestionCalculator';
+
+type CalculatorCard = {
+  id: SuggestionCalculatorKind;
+  title: string;
+  subtitle: string;
+  image: ImageSourcePropType;
+};
+
+const CARD_WIDTH = 220;
+const CARD_MARGIN_RIGHT = 12;
+const CARD_STRIDE = CARD_WIDTH + CARD_MARGIN_RIGHT;
+const IMAGE_HEIGHT = 140;
+
+/**
+ * Local assets for Home list cards only.
+ * Root cause of missing images: Card uses alignItems:'center', so Image with
+ * width:'100%' collapses. Fixed widths + stretch wrapper keep them visible.
+ */
+const CALCULATORS: CalculatorCard[] = [
+  {
+    id: 'gem',
+    title: 'Gemstones Calculator',
+    subtitle: 'Life, Benefic & Lucky stones',
+    image: images.Gem2,
+  },
+  {
+    id: 'puja',
+    title: 'Puja & Anusthan Calculator',
+    subtitle: 'Recommended pujas for you',
+    image: images.PujaNew,
+  },
+  {
+    id: 'rudraksha',
+    title: 'Rudraksha Calculator',
+    subtitle: 'Find your recommended bead',
+    image: images.RudraNew,
+  },
+];
+
+export interface AstrologyCalculatorProps {
+  style?: any;
+}
+
+type CalculatorItemProps = {
+  item: CalculatorCard;
+  titleColor: string;
+  subtitleColor: string;
+  imageBackground: string;
+  onPress: (item: CalculatorCard) => void;
+};
+
+const CalculatorItem = React.memo(
+  ({
+    item,
+    titleColor,
+    subtitleColor,
+    imageBackground,
+    onPress,
+  }: CalculatorItemProps) => {
+    const handlePress = useCallback(() => {
+      onPress(item);
+    }, [item, onPress]);
+
+    return (
+      <Card style={styles.card}>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={handlePress}
+          style={styles.touchable}>
+          <View style={[styles.imageWrap, {backgroundColor: imageBackground}]}>
+            <Image
+              source={item.image}
+              style={styles.image}
+              resizeMode="cover"
+            />
+          </View>
+          <View style={styles.content}>
+            <Text
+              variant="label"
+              weight="semibold"
+              numberOfLines={2}
+              style={{color: titleColor}}>
+              {item.title}
+            </Text>
+            <Text
+              variant="caption"
+              numberOfLines={2}
+              style={[styles.subtitle, {color: subtitleColor}]}>
+              {item.subtitle}
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Card>
+    );
+  },
+);
+
+const AstrologyCalculator: React.FC<AstrologyCalculatorProps> = ({style}) => {
+  const theme = useTheme();
+  const colors = theme.colors;
+  const navigation = useNavigation<any>();
+  const [selected, setSelected] = useState<CalculatorCard | null>(null);
+
+  const data = useMemo(() => CALCULATORS, []);
+
+  const handleOpen = useCallback((item: CalculatorCard) => {
+    setSelected(item);
+  }, []);
+
+  const handleClose = useCallback(() => {
+    setSelected(null);
+  }, []);
+
+  const handleSuccess = useCallback(
+    (result: any) => {
+      const current = selected;
+      if (!current) {
+        return;
+      }
+      const kind = current.id;
+      const title = current.title;
+      setSelected(null);
+      navigation.navigate('SuggestionCalculator', {
+        result,
+        calculatorKind: kind,
+        serviceTitle: title,
+      });
+    },
+    [navigation, selected],
+  );
+
+  const keyExtractor = useCallback((item: CalculatorCard) => item.id, []);
+
+  const getItemLayout = useCallback(
+    (_: ArrayLike<CalculatorCard> | null | undefined, index: number) => ({
+      length: CARD_STRIDE,
+      offset: CARD_STRIDE * index,
+      index,
+    }),
+    [],
+  );
+
+  const renderItem = useCallback(
+    ({item}: ListRenderItemInfo<CalculatorCard>) => (
+      <CalculatorItem
+        item={item}
+        titleColor={colors.text.primary}
+        subtitleColor={colors.text.secondary}
+        imageBackground={colors.background.secondary}
+        onPress={handleOpen}
+      />
+    ),
+    [
+      colors.background.secondary,
+      colors.text.primary,
+      colors.text.secondary,
+      handleOpen,
+    ],
+  );
+
+  return (
+    <View style={[styles.container, style]}>
+      <Text
+        variant="h6"
+        weight="semibold"
+        style={[styles.header, {color: colors.text.primary}]}>
+        Astrology Calculators
+      </Text>
+      <FlatList
+        horizontal
+        data={data}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        getItemLayout={getItemLayout}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        initialNumToRender={3}
+        windowSize={3}
+        maxToRenderPerBatch={3}
+        removeClippedSubviews={false}
+      />
+
+      {selected ? (
+        <KundliPanel
+          visible
+          serviceTitle={selected.title}
+          formTitle={SUGGESTION_FORM_TITLE}
+          formDescription={SUGGESTION_FORM_DESCRIPTION}
+          submitLabel={getSuggestionSubmitLabel(selected.id)}
+          showGender={false}
+          onClose={handleClose}
+          onSuccess={handleSuccess}
+        />
+      ) : null}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    marginBottom: 24,
+  },
+  header: {
+    marginBottom: 12,
+  },
+  scrollContent: {
+    paddingRight: 4,
+  },
+  card: {
+    width: CARD_WIDTH,
+    marginRight: CARD_MARGIN_RIGHT,
+    overflow: 'hidden',
+    padding: 0,
+    alignItems: 'stretch',
+    justifyContent: 'flex-start',
+  },
+  touchable: {
+    width: '100%',
+  },
+  imageWrap: {
+    width: CARD_WIDTH,
+    height: IMAGE_HEIGHT,
+    overflow: 'hidden',
+  },
+  image: {
+    width: CARD_WIDTH,
+    height: IMAGE_HEIGHT,
+  },
+  content: {
+    padding: 12,
+    width: '100%',
+  },
+  subtitle: {
+    marginTop: 4,
+  },
+});
+
+export default AstrologyCalculator;

@@ -1,5 +1,6 @@
 export * from './HeroBanner';
 export * from './AstrologyGuidance';
+export * from './AstrologyCalculator';
 export * from './ServiceActions';
 export * from './OngoingLive';
 export * from './UpcomingLive';

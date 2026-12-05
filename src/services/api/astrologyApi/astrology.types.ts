@@ -867,3 +867,57 @@ export interface CurrentYoginiDashaResponse {
   /** NOTE: single object for Yogini, unlike Char Dasha's array. */
   sub_sub_dasha?: DashaYoginiPeriod | null;
 }
+
+// ============================================
+// Suggestions and Remedies endpoints
+// https://json.astrologyapi.com/v1/basic_gem_suggestion
+// https://json.astrologyapi.com/v1/puja_suggestion
+// https://json.astrologyapi.com/v1/rudraksha_suggestion
+//
+// All three accept the shared birth-details payload
+// (AstrologyMuhurtaPayload).
+// ============================================
+
+/** A single gemstone recommendation block (LIFE / BENEFIC / LUCKY). */
+export interface GemSuggestionItem {
+  name?: string | null;
+  gem_key?: string | null;
+  semi_gem?: string | null;
+  wear_finger?: string | null;
+  weight_caret?: string | null;
+  wear_metal?: string | null;
+  wear_day?: string | null;
+  gem_deity?: string | null;
+}
+
+/** Response from POST /v1/basic_gem_suggestion. */
+export interface BasicGemSuggestionResponse {
+  LIFE?: GemSuggestionItem | null;
+  BENEFIC?: GemSuggestionItem | null;
+  LUCKY?: GemSuggestionItem | null;
+}
+
+/** A single entry of POST /v1/puja_suggestion.suggestions. */
+export interface PujaSuggestionItem {
+  status?: boolean | null;
+  priority?: number | null;
+  title?: string | null;
+  puja_id?: string | null;
+  summary?: string | null;
+  one_line?: string | null;
+}
+
+/** Response from POST /v1/puja_suggestion. */
+export interface PujaSuggestionResponse {
+  summary?: string | null;
+  suggestions?: PujaSuggestionItem[] | null;
+}
+
+/** Response from POST /v1/rudraksha_suggestion. */
+export interface RudrakshaSuggestionResponse {
+  img_url?: string | null;
+  rudraksha_key?: string | null;
+  name?: string | null;
+  recommend?: string | null;
+  detail?: string | null;
+}

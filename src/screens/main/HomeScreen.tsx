@@ -1,13 +1,19 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, StatusBar, RefreshControl } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../../theme';
+import React, {useCallback, useMemo, useRef, useState} from 'react';
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  StatusBar,
+  RefreshControl,
+} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useTheme} from '../../theme';
 import {
   LoginRequiredModal,
   ChatRequestModal,
   ChatRequestData,
 } from '../../components/Modal';
-import { useHomeData } from './home/hooks/useHomeData';
+import {useHomeData} from './home/hooks/useHomeData';
 import {
   HeroBanner,
   OngoingLive,
@@ -20,29 +26,30 @@ import {
   TrustSection,
 } from './home/components';
 import FreeServicesRow from './home/components/FreeServicesRow';
+import AstrologyCalculator from './home/components/AstrologyCalculator';
 import PujaServices from './home/components/PujaServices';
 import useScreenTracking from '../../services/analytics/hooks/useScreenTracking';
 import AnalyticsService from '../../services/analytics/AnalyticsService';
-import { HomeScreenProps, ProblemCategory } from './home/types';
+import {HomeScreenProps, ProblemCategory} from './home/types';
 import HomeAstrologers from './home/components/RecommendedAstrologers';
-import type { Astrologer } from '../../services/api/recomandedAstrologer/astrologer.types';
-import { useAuthStore } from '../../stores/auth.store';
-import { useNavigation } from '@react-navigation/native';
-import { useToast } from '../../context/ToastContext';
-import { useAstrologers } from '../../services/api/recomandedAstrologer/astrologer.hooks';
-import { useConsultationFlow } from './call/hooks/useConsultationFlow';
-import { useBanners } from '../../services/api/banner/useBanners';
-import { DEFAULT_API_CONFIG } from '../../constants/config.constants';
-import { useServices } from '../../services/api/healingServices/getServices/useServices';
-import { useCategories } from '../../services/api/healingServices/serviceCategory/useCategories';
-import { useBlogs } from '../../services/api/blogs/useBlogs';
+import type {Astrologer} from '../../services/api/recomandedAstrologer/astrologer.types';
+import {useAuthStore} from '../../stores/auth.store';
+import {useNavigation} from '@react-navigation/native';
+import {useToast} from '../../context/ToastContext';
+import {useAstrologers} from '../../services/api/recomandedAstrologer/astrologer.hooks';
+import {useConsultationFlow} from './call/hooks/useConsultationFlow';
+import {useBanners} from '../../services/api/banner/useBanners';
+import {DEFAULT_API_CONFIG} from '../../constants/config.constants';
+import {useServices} from '../../services/api/healingServices/getServices/useServices';
+import {useCategories} from '../../services/api/healingServices/serviceCategory/useCategories';
+import {useBlogs} from '../../services/api/blogs/useBlogs';
 import useDoubleBackExit from '../../hooks/useDoubleBackExit';
-import { useUpcomingLives } from '../../services/api/liveSessions/useUpcomingLives';
+import {useUpcomingLives} from '../../services/api/liveSessions/useUpcomingLives';
 import {
   getLiveJoinRtcError,
   joinLive,
 } from '../../services/api/liveSessions/live-sessions.api';
-import type { UpcomingLive as LiveSessionItem } from '../../services/api/liveSessions/live-sessions.types';
+import type {UpcomingLive as LiveSessionItem} from '../../services/api/liveSessions/live-sessions.types';
 
 const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToTab,
@@ -69,14 +76,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
   const insets = useSafeAreaInsets();
   useScreenTracking('home_screen');
   const navigation = useNavigation();
-  const { showSuccess, showError } = useToast();
-  const { data = [], refresh: refreshAstrologers } = useAstrologers();
-  const {
-    blogs,
-    loading,
-    error,
-    refresh: refreshBlogs,
-  } = useBlogs();
+  const {showSuccess, showError} = useToast();
+  const {data = [], refresh: refreshAstrologers} = useAstrologers();
+  const {blogs, loading, error, refresh: refreshBlogs} = useBlogs();
 
   const {
     // Auth
@@ -96,7 +98,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
     modalMessage,
     setShowLoginModal,
   } = useHomeData();
-  const { data: bannerResponse = [], refresh: refreshBanners } = useBanners('en');
+  const {data: bannerResponse = [], refresh: refreshBanners} = useBanners('en');
   const {
     data: liveSessions = [],
     loading: liveSessionsLoading,
@@ -118,7 +120,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
   const [joiningSessionId, setJoiningSessionId] = useState<string | null>(null);
   const joiningRef = useRef(false);
 
-  const { submitConsultationRequest, loading: consultationLoading } =
+  const {submitConsultationRequest, loading: consultationLoading} =
     useConsultationFlow({
       onNavigateToTab,
     });
@@ -307,10 +309,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
       // Guests: show existing LoginRequiredModal (Login → logout gate → Login screen).
       // Authenticated: keep existing PujaServiceDetails navigation.
       handleRestrictedAction('Please login to book puja services', () => {
-        navigation.navigate(
-          'PujaServiceDetails' as never,
-          {slug} as never,
-        );
+        navigation.navigate('PujaServiceDetails' as never, {slug} as never);
       });
     },
     [handleRestrictedAction, navigation],
@@ -360,10 +359,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
     }));
   }, [bannerResponse]);
 
-
   //healing new
-  const { services, refresh: refreshServices } = useServices();
-  const { categories, refresh: refreshCategories } = useCategories();
+  const {services, refresh: refreshServices} = useServices();
+  const {categories, refresh: refreshCategories} = useCategories();
 
   const healingRemedies = useMemo(() => {
     const healingCategory = categories?.find(
@@ -380,7 +378,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
   }, [services, categories]);
   //end healings
   return (
-    <View style={[styles.root, { backgroundColor: colors.background.primary }]}>
+    <View style={[styles.root, {backgroundColor: colors.background.primary}]}>
       <StatusBar
         translucent={false}
         barStyle={theme.isDark ? 'light-content' : 'dark-content'}
@@ -390,7 +388,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 70 },
+          {paddingBottom: insets.bottom + 70},
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -409,15 +407,13 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         )}
 
-      
-
         {/* Free Services Row */}
         <FreeServicesRow
           onViewAllPress={onNavigateToFreeServices}
           style={styles.section}
         />
 
-          {/* 4. Ongoing Live Sessions */}
+        {/* 4. Ongoing Live Sessions */}
         <OngoingLive
           sessions={ongoingLiveSessions}
           loading={liveSessionsLoading}
@@ -456,7 +452,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
           categories={problemCategories}
           onCategoryPress={handleCategoryPress}
           style={styles.section}
-
         />
 
         {/* 8. Feature Healings (Remedies) */}
@@ -483,6 +478,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* Puja Services Section */}
         <PujaServices onBookPress={handlePujaBookPress} />
+
+        {/* Astrology Calculators — below Puja Services */}
+        <AstrologyCalculator style={styles.section} />
 
         {/* 10. Blog Section */}
         <Blog
@@ -526,7 +524,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
         }}
         onSubmit={async formData => {
           if (!chatTargetAstrologer) {
-            return { success: false };
+            return {success: false};
           }
 
           return submitConsultationRequest({

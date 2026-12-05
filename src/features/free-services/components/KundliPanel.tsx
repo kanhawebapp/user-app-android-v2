@@ -31,6 +31,14 @@ type KundliPanelProps = {
   serviceTitle: string;
   onClose: () => void;
   onSuccess?: (payload: any) => void;
+  /** Optional form heading shown above the fields. */
+  formTitle?: string;
+  /** Optional privacy / helper copy under the form title. */
+  formDescription?: string;
+  /** Submit button label. Defaults to "Generate Kundli". */
+  submitLabel?: string;
+  /** When false, gender is hidden and not required. Defaults to true. */
+  showGender?: boolean;
 };
 
 const initialPayload = getInitialBirthValues();
@@ -40,6 +48,10 @@ const KundliPanel: React.FC<KundliPanelProps> = ({
   serviceTitle,
   onClose,
   onSuccess,
+  formTitle,
+  formDescription,
+  submitLabel = 'Generate Kundli',
+  showGender = true,
 }) => {
   const theme = useTheme();
   const colors = theme.colors;
@@ -124,15 +136,26 @@ const KundliPanel: React.FC<KundliPanelProps> = ({
       setError(null);
     }
 
-    if (!formValues.gender) {
-      setGenderError('Please select your gender');
-      isValid = false;
+    if (showGender) {
+      if (!formValues.gender) {
+        setGenderError('Please select your gender');
+        isValid = false;
+      } else {
+        setGenderError(null);
+      }
     } else {
       setGenderError(null);
     }
 
     return isValid;
-  }, [address, formValues.date, formValues.gender, formValues.time, name]);
+  }, [
+    address,
+    formValues.date,
+    formValues.gender,
+    formValues.time,
+    name,
+    showGender,
+  ]);
 
   const handleFetch = useCallback(async () => {
     if (!validateForm()) {
@@ -220,13 +243,33 @@ const KundliPanel: React.FC<KundliPanelProps> = ({
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.contentContainer}>
+            {formTitle ? (
+              <View style={styles.introBlock}>
+                <Text
+                  variant="body"
+                  weight="bold"
+                  style={{color: colors.text.primary, marginBottom: 6}}>
+                  {formTitle}
+                </Text>
+                {formDescription ? (
+                  <Text
+                    variant="caption"
+                    style={{color: colors.text.secondary, marginBottom: 4}}>
+                    {formDescription}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+
             <View style={styles.sectionCard}>
-              <Text
-                variant="bodySmall"
-                weight="bold"
-                style={{color: colors.text.primary, marginBottom: 8}}>
-                Personal Details
-              </Text>
+              {!formTitle ? (
+                <Text
+                  variant="bodySmall"
+                  weight="bold"
+                  style={{color: colors.text.primary, marginBottom: 8}}>
+                  Personal Details
+                </Text>
+              ) : null}
               <NameInput
                 value={name}
                 onChangeText={text => {
@@ -239,12 +282,14 @@ const KundliPanel: React.FC<KundliPanelProps> = ({
             </View>
 
             <View style={styles.sectionCard}>
-              <Text
-                variant="bodySmall"
-                weight="bold"
-                style={{color: colors.text.primary, marginBottom: 12}}>
-                Date & Time
-              </Text>
+              {!formTitle ? (
+                <Text
+                  variant="bodySmall"
+                  weight="bold"
+                  style={{color: colors.text.primary, marginBottom: 12}}>
+                  Date & Time
+                </Text>
+              ) : null}
               <DatePickerInput
                 value={formValues.date}
                 onChangeText={(text: string) => handleInputChange('date', text)}
@@ -268,12 +313,6 @@ const KundliPanel: React.FC<KundliPanelProps> = ({
             </View>
 
             <View style={styles.sectionCard}>
-              <Text
-                variant="bodySmall"
-                weight="bold"
-                style={{color: colors.text.primary, marginBottom: 8}}>
-                Birth Place
-              </Text>
               <PlaceOfBirthInput
                 value={address}
                 onChangeText={setAddress}
@@ -282,21 +321,23 @@ const KundliPanel: React.FC<KundliPanelProps> = ({
               />
             </View>
 
-            <View style={styles.sectionCard}>
-              <Text
-                variant="bodySmall"
-                weight="bold"
-                style={{color: colors.text.primary, marginBottom: 12}}>
-                Gender
-              </Text>
-              <GenderInput
-                value={formValues.gender}
-                onChange={(gender: GenderValue) =>
-                  handleInputChange('gender', gender)
-                }
-                error={genderError || undefined}
-              />
-            </View>
+            {showGender ? (
+              <View style={styles.sectionCard}>
+                <Text
+                  variant="bodySmall"
+                  weight="bold"
+                  style={{color: colors.text.primary, marginBottom: 12}}>
+                  Gender
+                </Text>
+                <GenderInput
+                  value={formValues.gender}
+                  onChange={(gender: GenderValue) =>
+                    handleInputChange('gender', gender)
+                  }
+                  error={genderError || undefined}
+                />
+              </View>
+            ) : null}
 
             <TouchableOpacity
               style={[
@@ -311,8 +352,11 @@ const KundliPanel: React.FC<KundliPanelProps> = ({
               {loading ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text variant="bodySmall" weight="bold" style={{color: '#fff'}}>
-                  Generate Kundli
+                <Text
+                  variant="bodySmall"
+                  weight="bold"
+                  style={{color: '#fff', textAlign: 'center'}}>
+                  {submitLabel}
                 </Text>
               )}
             </TouchableOpacity>
@@ -355,6 +399,10 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     paddingBottom: 16,
+  },
+  introBlock: {
+    marginBottom: 12,
+    paddingHorizontal: 4,
   },
   sectionCard: {
     borderRadius: 16,

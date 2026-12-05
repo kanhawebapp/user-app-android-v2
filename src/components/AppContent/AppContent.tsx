@@ -166,6 +166,14 @@ const SadeSatiScreen = lazy(() =>
   ),
 );
 
+const SuggestionCalculatorScreen = lazy(() =>
+  import(
+    '../../features/free-services/screens/SuggestionCalculatorScreen'
+  ).then(module => ({
+    default: module.default,
+  })),
+);
+
 const LalKitabScreen = lazy(() =>
   import('../../features/free-services/screens/LalKitabScreen').then(
     module => ({
@@ -175,11 +183,9 @@ const LalKitabScreen = lazy(() =>
 );
 
 const DashaScreen = lazy(() =>
-  import('../../features/free-services/screens/DashaScreen').then(
-    module => ({
-      default: module.default,
-    }),
-  ),
+  import('../../features/free-services/screens/DashaScreen').then(module => ({
+    default: module.default,
+  })),
 );
 
 const MatchMakingScreen = lazy(() =>
@@ -299,6 +305,11 @@ export type RootStackParamList = {
   };
   SadeSati: {
     result?: any;
+    serviceTitle?: string;
+  };
+  SuggestionCalculator: {
+    result?: any;
+    calculatorKind?: 'gem' | 'puja' | 'rudraksha';
     serviceTitle?: string;
   };
   LalKitab: {
@@ -658,6 +669,10 @@ const AnimatedAppContent: React.FC<AnimatedAppContentProps> = ({
           <Stack.Screen name="KalsarpaDosha" component={KalsarpaDoshaScreen} />
           <Stack.Screen name="PitraDosha" component={PitraDoshaScreen} />
           <Stack.Screen name="SadeSati" component={SadeSatiScreen} />
+          <Stack.Screen
+            name="SuggestionCalculator"
+            component={SuggestionCalculatorScreen}
+          />
           <Stack.Screen name="LalKitab" component={LalKitabScreen} />
           <Stack.Screen name="Dasha" component={DashaScreen} />
           <Stack.Screen name="MatchMaking" component={MatchMakingScreen} />

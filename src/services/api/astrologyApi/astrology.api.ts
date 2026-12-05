@@ -47,6 +47,9 @@ import type {
   SadhesatiCurrentStatusResponse,
   SadhesatiLifeDetailsResponse,
   SadhesatiRemediesResponse,
+  BasicGemSuggestionResponse,
+  PujaSuggestionResponse,
+  RudrakshaSuggestionResponse,
 } from './astrology.types';
 import {useAppStore} from '../../../stores/app.store';
 
@@ -662,9 +665,7 @@ const ASTROLOGY_LANGUAGE_CODES = new Set([
  * Maps the app / profile language code onto an AstrologyAPI Accept-Language
  * value. The app stores Marathi as ISO `mr`; the API expects `ma`.
  */
-export const resolveAstrologyLanguage = (
-  language?: string | null,
-): string => {
+export const resolveAstrologyLanguage = (language?: string | null): string => {
   const normalized = (language || 'en').toLowerCase().trim();
   if (normalized === 'mr') {
     return 'ma';
@@ -677,10 +678,15 @@ export const resolveAstrologyLanguage = (
 
 /** Accept-Language header driven by the app language store. */
 const getSadhesatiHeaders = (): Record<string, string> => ({
-  'Accept-Language': resolveAstrologyLanguage(
-    useAppStore.getState().language,
-  ),
+  'Accept-Language': resolveAstrologyLanguage(useAppStore.getState().language),
 });
+
+/**
+ * Accept-Language for Suggestions & Remedies endpoints (gem / puja /
+ * rudraksha). Reuses the same language resolution as Sadhesati.
+ */
+const getSuggestionHeaders = (): Record<string, string> =>
+  getSadhesatiHeaders();
 
 export const getManglik = async (
   payload: AstrologyMuhurtaPayload,
@@ -995,5 +1001,45 @@ export const getCurrentYoginiDasha = async (
     '/v1/current_yogini_dasha',
     payload,
     DASHA_HEADERS,
+  );
+};
+
+// ============================================
+// Suggestions and Remedies endpoints
+// https://json.astrologyapi.com/v1/basic_gem_suggestion
+// https://json.astrologyapi.com/v1/puja_suggestion
+// https://json.astrologyapi.com/v1/rudraksha_suggestion
+// ============================================
+
+/** POST /v1/basic_gem_suggestion — LIFE / BENEFIC / LUCKY gemstones. */
+export const getBasicGemSuggestion = async (
+  payload: AstrologyMuhurtaPayload,
+): Promise<BasicGemSuggestionResponse> => {
+  return requestAstrology<BasicGemSuggestionResponse>(
+    '/v1/basic_gem_suggestion',
+    payload,
+    getSuggestionHeaders(),
+  );
+};
+
+/** POST /v1/puja_suggestion — summary + ranked puja recommendations. */
+export const getPujaSuggestion = async (
+  payload: AstrologyMuhurtaPayload,
+): Promise<PujaSuggestionResponse> => {
+  return requestAstrology<PujaSuggestionResponse>(
+    '/v1/puja_suggestion',
+    payload,
+    getSuggestionHeaders(),
+  );
+};
+
+/** POST /v1/rudraksha_suggestion — recommended rudraksha combination. */
+export const getRudrakshaSuggestion = async (
+  payload: AstrologyMuhurtaPayload,
+): Promise<RudrakshaSuggestionResponse> => {
+  return requestAstrology<RudrakshaSuggestionResponse>(
+    '/v1/rudraksha_suggestion',
+    payload,
+    getSuggestionHeaders(),
   );
 };

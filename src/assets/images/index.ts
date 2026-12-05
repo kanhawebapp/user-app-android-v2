@@ -25,6 +25,9 @@ const images = {
   Chaughadiya: require('./chaughadiya.png'),
   Kundli: require('./kundli.png'),
   FreeEnquiry: require('./freeEnquiry.jpg'),
+  Gem2: require('./gem2.png'),
+  PujaNew: require('./pujanew.png'),
+  RudraNew: require('./rudranew.png'),
 };
 
 // const bottomImg ={

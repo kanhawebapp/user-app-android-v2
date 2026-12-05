@@ -17,3 +17,4 @@ export {default as LalKitabScreen} from './screens/LalKitabScreen';
 export {default as DashaScreen} from './screens/DashaScreen';
 export {default as MatchMakingScreen} from './screens/MatchMakingScreen';
 export {default as MatchMakingReportScreen} from './screens/MatchMakingReportScreen';
+export {default as SuggestionCalculatorScreen} from './screens/SuggestionCalculatorScreen';
