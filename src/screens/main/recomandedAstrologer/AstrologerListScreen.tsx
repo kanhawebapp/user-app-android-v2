@@ -310,7 +310,7 @@ const AstrologerListScreen: React.FC<AstrologerListScreenProps> = ({
       <GoBack onBack={onBack} title="All Recommended Astrologers " />
 
       {/* Search — wired to hook's `search` filter via debounced handler */}
-      <View style={styles.searchContainer}>
+      {/* <View style={styles.searchContainer}>
         <Icon
           name="search-outline"
           size={18}
@@ -338,7 +338,7 @@ const AstrologerListScreen: React.FC<AstrologerListScreenProps> = ({
             />
           </TouchableOpacity>
         )}
-      </View>
+      </View> */}
 
       {/* Quick Filters — chips are fully functional */}
       <View style={styles.filterRow}>

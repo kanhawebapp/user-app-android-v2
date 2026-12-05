@@ -15,8 +15,6 @@ import { API_BASE_URL } from '../../../../../constants/api.constants';
 import { getAstrologerPrice, isFreeCurrentPrice } from '../../../astrologerProfile/utils/astrologerPricing';
 import { getAstrologerStatus } from '../../../chat/utils/astrologerStatus';
 
-const ACTION_ICON_COLOR = '#8CC63F';
-
 /** GraphQL `tags` is a String; also tolerate array/null/empty at runtime. */
 const resolveAstrologerTag = (
   tags?: string | string[] | null,
@@ -94,15 +92,15 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
 
   const availabilityColor = getAvailabilityColor(availability, colors);
   const {
-    status,
-    color: indicatorColor,
+    color: displayIndicatorColor,
+    statusLabel,
     canChat,
     canCall,
+    getActionColors,
   } = getAstrologerStatus(astrologer);
 
-  const isOffline = !canChat && !canCall;
-
-  const displayIndicatorColor = isOffline ? '#EF4444' : indicatorColor;
+  const chatActionColors = getActionColors(canChat);
+  const callActionColors = getActionColors(canCall);
 
   const profileImage = astrologer.profilePic
     ? {
@@ -119,9 +117,6 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
     activeTab === 'call' ? callPriceData : chatPriceData;
   const displayRate = displayPriceData.currentPrice;
   const displayOldPrice = displayPriceData.oldPrice;
-
-  const disabledColor = '#D1D5DB';
-  const disabledTextColor = '#9CA3AF';
 
   const languagesDisplay = languages.slice(0, 3).join(', ');
   const skillsDisplay = skills.slice(0, 2).join(', ');
@@ -178,7 +173,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
                 ]}
               />
               <Text style={[styles.statusText, { color: displayIndicatorColor }]}>
-                {isOffline ? 'Offline' : 'Online'}
+                {statusLabel}
               </Text>
             </View>
 
@@ -239,20 +234,24 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
           <View style={styles.actionButtons}>
             <TouchableOpacity
               style={styles.actionButton}
-              onPress={() => onChatPress?.(astrologer)}
+              onPress={() => {
+                if (canChat) {
+                  onChatPress?.(astrologer);
+                }
+              }}
               disabled={!canChat}
               activeOpacity={0.7}>
               <View
                 style={[
                   styles.actionIconCircle,
                   {
-                    borderColor: canChat ? ACTION_ICON_COLOR : disabledColor,
+                    borderColor: chatActionColors.borderColor,
                   },
                 ]}>
                 <Icon
                   name="chatbubbles"
                   size={20}
-                  color={canChat ? ACTION_ICON_COLOR : disabledTextColor}
+                  color={chatActionColors.iconColor}
                   library="Ionicons"
                   style={styles.actionIcon}
                 />
@@ -260,7 +259,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               <Text
                 style={[
                   styles.buttonText,
-                  { color: canChat ? '#000000' : disabledTextColor },
+                  { color: chatActionColors.textColor },
                 ]}>
                 {CHAT_CALL_LABELS.CARD_CHAT}
               </Text>
@@ -268,20 +267,24 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
 
             <TouchableOpacity
               style={styles.actionButton}
-              onPress={() => onCallPress?.(astrologer)}
+              onPress={() => {
+                if (canCall) {
+                  onCallPress?.(astrologer);
+                }
+              }}
               disabled={!canCall}
               activeOpacity={0.7}>
               <View
                 style={[
                   styles.actionIconCircle,
                   {
-                    borderColor: canCall ? ACTION_ICON_COLOR : disabledColor,
+                    borderColor: callActionColors.borderColor,
                   },
                 ]}>
                 <Icon
                   name="call"
                   size={20}
-                  color={canCall ? ACTION_ICON_COLOR : disabledTextColor}
+                  color={callActionColors.iconColor}
                   library="Ionicons"
                   style={styles.actionIcon}
                 />
@@ -289,7 +292,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               <Text
                 style={[
                   styles.buttonText,
-                  { color: canCall ? '#000000' : disabledTextColor },
+                  { color: callActionColors.textColor },
                 ]}>
                 {CHAT_CALL_LABELS.CARD_CALL}
               </Text>

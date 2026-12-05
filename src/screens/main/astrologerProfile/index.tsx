@@ -190,14 +190,15 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
 
   const {
     status,
-    color: indicatorColor,
+    statusLabel,
+    color: displayIndicatorColor,
     canChat,
     canCall,
+    getActionColors,
   } = getAstrologerStatus(data);
 
-  const isOffline = !canChat && !canCall;
-
-  const displayIndicatorColor = isOffline ? '#EF4444' : indicatorColor;
+  const chatActionColors = getActionColors(canChat);
+  const callActionColors = getActionColors(canCall);
 
   const onRefresh = useCallback(async () => {
     try {
@@ -357,7 +358,7 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
                     color: displayIndicatorColor,
                   },
                 ]}>
-                {isOffline ? 'Offline' : 'Online'}
+                {statusLabel}
               </Text>
             </View>
 
@@ -482,21 +483,30 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
         {!!chatPricing && (
           <TouchableOpacity
             activeOpacity={0.88}
-            onPress={handleChatPress}
+            onPress={() => {
+              if (canChat) {
+                handleChatPress();
+              }
+            }}
             disabled={!canChat}
             style={[
               styles.actionButton,
               styles.chatActionButton,
+              {borderColor: chatActionColors.borderColor},
               !canChat && styles.disabledBtn,
             ]}>
             <View style={styles.actionButtonContent}>
               <Icon
                 name="chatbubble-ellipses-outline"
                 size={20}
-                color={colors.primary.main}
+                color={chatActionColors.iconColor}
                 library="Ionicons"
               />
-              <Text style={styles.actionButtonText}>
+              <Text
+                style={[
+                  styles.actionButtonText,
+                  {color: chatActionColors.iconColor},
+                ]}>
                 {isFreeCurrentPrice(chatPriceData.currentPrice)
                   ? 'Chat Free'
                   : 'Chat'}
@@ -508,21 +518,30 @@ const AstrologerProfileScreen: React.FC<AstrologerProfileScreenProps> = ({
         {!!callPricing && (
           <TouchableOpacity
             activeOpacity={0.88}
-            onPress={handleCallPress}
+            onPress={() => {
+              if (canCall) {
+                handleCallPress();
+              }
+            }}
             disabled={!canCall}
             style={[
               styles.actionButton,
               styles.callActionButton,
+              {borderColor: callActionColors.borderColor},
               !canCall && styles.disabledBtn,
             ]}>
             <View style={styles.actionButtonContent}>
               <Icon
                 name="call-outline"
                 size={20}
-                color={colors.primary.main}
+                color={callActionColors.iconColor}
                 library="Ionicons"
               />
-              <Text style={styles.actionButtonText}>
+              <Text
+                style={[
+                  styles.actionButtonText,
+                  {color: callActionColors.iconColor},
+                ]}>
                 {isFreeCurrentPrice(callPriceData.currentPrice)
                   ? 'Call Free'
                   : 'Call'}

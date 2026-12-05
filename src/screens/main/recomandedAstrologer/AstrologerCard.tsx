@@ -16,7 +16,10 @@ import {
   getAstrologerPrice,
   isFreeCurrentPrice,
 } from '../astrologerProfile/utils/astrologerPricing';
-import {getAstrologerStatus} from '../chat/utils/astrologerStatus';
+import {
+  ACTION_ENABLED_COLOR,
+  getAstrologerStatus,
+} from '../chat/utils/astrologerStatus';
 
 interface AstrologerCardProps {
   item: {
@@ -60,10 +63,13 @@ const AstrologerCard: React.FC<AstrologerCardProps> = ({
 
   const {currentPrice: chatPrice} = getAstrologerPrice(item, 'CHAT');
 
-  const {color: indicatorColor, canChat, canCall} = getAstrologerStatus(item);
-
-  const isOffline = !canChat && !canCall;
-  const displayColor = isOffline ? '#EF4444' : indicatorColor;
+  const {
+    color: displayColor,
+    statusLabel,
+    canChat,
+    getActionColors,
+  } = getAstrologerStatus(item);
+  const chatActionColors = getActionColors(canChat);
 
   return (
     <TouchableOpacity
@@ -86,7 +92,7 @@ const AstrologerCard: React.FC<AstrologerCardProps> = ({
           style={[styles.statusIndicator, {backgroundColor: displayColor}]}
         />
         <Text style={[styles.statusText, {color: displayColor}]}>
-          {isOffline ? 'Offline' : 'Online'}
+          {statusLabel}
         </Text>
       </View>
 
@@ -109,9 +115,27 @@ const AstrologerCard: React.FC<AstrologerCardProps> = ({
       <TouchableOpacity
         activeOpacity={0.85}
         disabled={!canChat}
-        style={[styles.chatBtn, !canChat && styles.disabledBtn]}
-        onPress={onChatPress}>
-        <Text style={styles.chatBtnText}>Chat</Text>
+        style={[
+          styles.chatBtn,
+          {borderColor: chatActionColors.borderColor},
+          !canChat && styles.disabledBtn,
+        ]}
+        onPress={() => {
+          if (canChat) {
+            onChatPress?.();
+          }
+        }}>
+        <Text
+          style={[
+            styles.chatBtnText,
+            {
+              color: canChat
+                ? ACTION_ENABLED_COLOR
+                : chatActionColors.textColor,
+            },
+          ]}>
+          Chat
+        </Text>
       </TouchableOpacity>
     </TouchableOpacity>
   );
