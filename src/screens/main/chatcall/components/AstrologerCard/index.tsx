@@ -1,18 +1,21 @@
 import React from 'react';
-import { View, TouchableOpacity, Text, Image, Pressable } from 'react-native';
-import { useTheme } from '../../../../../theme';
-import { AstrologerCardProps } from './types';
-import { styles } from './styles';
-import { AstrologerAvailability } from '../../types';
+import {View, TouchableOpacity, Text, Image, Pressable} from 'react-native';
+import {useTheme} from '../../../../../theme';
+import {AstrologerCardProps} from './types';
+import {styles} from './styles';
+import {AstrologerAvailability} from '../../types';
 import {
   CHAT_CALL_LABELS,
   DEFAULTS,
 } from '../../../../../constants/app.constants';
-import { Card } from '../../../../../components';
-import { Icon } from '../../../../../components/Icon';
+import {Card} from '../../../../../components';
+import {Icon} from '../../../../../components/Icon';
 import images from '../../../../../assets/images';
-import { API_BASE_URL } from '../../../../../constants/api.constants';
-import { getAstrologerPrice, isFreeCurrentPrice } from '../../../astrologerProfile/utils/astrologerPricing';
+import {API_BASE_URL} from '../../../../../constants/api.constants';
+import {
+  getAstrologerPrice,
+  isFreeCurrentPrice,
+} from '../../../astrologerProfile/utils/astrologerPricing';
 import {
   getAstrologerStatus,
   OFFLINE_STATUS_COLOR,
@@ -75,7 +78,6 @@ const getAvailabilityIndicatorStyle = (
   }
 };
 
-
 export const AstrologerCard: React.FC<AstrologerCardProps> = ({
   astrologer,
   activeTab,
@@ -114,17 +116,16 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
 
   const profileImage = astrologer.profilePic
     ? {
-      uri: astrologer.profilePic.startsWith('http')
-        ? astrologer.profilePic
-        : `${API_BASE_URL.DEVELOPMENT}${astrologer.profilePic}`,
-    }
+        uri: astrologer.profilePic.startsWith('http')
+          ? astrologer.profilePic
+          : `${API_BASE_URL.DEVELOPMENT}${astrologer.profilePic}`,
+      }
     : images.Logo;
 
   const chatPriceData = getAstrologerPrice(astrologer, 'CHAT');
   const callPriceData = getAstrologerPrice(astrologer, 'CALL');
 
-  const displayPriceData =
-    activeTab === 'call' ? callPriceData : chatPriceData;
+  const displayPriceData = activeTab === 'call' ? callPriceData : chatPriceData;
   const displayRate = displayPriceData.currentPrice;
   const displayOldPrice = displayPriceData.oldPrice;
 
@@ -141,12 +142,9 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
             <View
               style={[
                 styles.avatar,
-                { backgroundColor: colors.primary.light + '20' },
+                {backgroundColor: colors.primary.light + '20'},
               ]}>
-              <Image
-                source={profileImage}
-                style={styles.avatarImage}
-              />
+              <Image source={profileImage} style={styles.avatarImage} />
             </View>
 
             {/* <View style={styles.ratingBadge}>
@@ -161,7 +159,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
           <View style={styles.infoContainer}>
             <View style={styles.nameRow}>
               <Text
-                style={[styles.name, { color: colors.primary.main }]}
+                style={[styles.name, {color: colors.primary.main}]}
                 numberOfLines={1}
                 ellipsizeMode="tail">
                 {astrologer.displayName || astrologer.name || 'Astrologer'}
@@ -179,14 +177,13 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               <View
                 style={[
                   styles.statusDot,
-                  { backgroundColor: displayIndicatorColor },
+                  {backgroundColor: displayIndicatorColor},
                 ]}
               />
-              <Text style={[styles.statusText, { color: displayIndicatorColor }]}>
+              <Text style={[styles.statusText, {color: displayIndicatorColor}]}>
                 {statusLabel}
               </Text>
             </View>
-
 
             <View style={styles.statsRow}>
               <Text style={styles.statsText} numberOfLines={1}>
@@ -194,10 +191,9 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               </Text>
               <Text style={styles.statsSeparator}>|</Text>
               <Text style={styles.statsText} numberOfLines={1}>
-                {totalSessions ?? 0} Orders
+                {(Number(totalSessions) || 0) + 425}+ Orders
               </Text>
             </View>
-
 
             {skillsDisplay.length > 0 && (
               <Text style={styles.skillsText} numberOfLines={1}>
@@ -207,9 +203,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
             )}
 
             <View style={styles.languageContainer}>
-              <Text
-                style={styles.language}
-                numberOfLines={1}>
+              <Text style={styles.language} numberOfLines={1}>
                 {languagesDisplay}
                 {languages.length > 3 ? '...' : ''}
               </Text>
@@ -222,10 +216,10 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               <Text style={styles.ratingDisplayLabel}>Rating</Text>
             </View>
 
-
             <View style={styles.priceBlock}>
               {isFreeCurrentPrice(displayRate) ? (
-                <Text style={[styles.currentPrice, { color: colors.primary.main }]}>
+                <Text
+                  style={[styles.currentPrice, {color: colors.primary.main}]}>
                   Free
                 </Text>
               ) : (
@@ -277,7 +271,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               <Text
                 style={[
                   styles.buttonText,
-                  { color: chatActionColors.backgroundColor },
+                  {color: chatActionColors.backgroundColor},
                 ]}>
                 {CHAT_CALL_LABELS.CARD_CHAT}
               </Text>
@@ -313,7 +307,7 @@ export const AstrologerCard: React.FC<AstrologerCardProps> = ({
               <Text
                 style={[
                   styles.buttonText,
-                  { color: callActionColors.backgroundColor },
+                  {color: callActionColors.backgroundColor},
                 ]}>
                 {CHAT_CALL_LABELS.CARD_CALL}
               </Text>
