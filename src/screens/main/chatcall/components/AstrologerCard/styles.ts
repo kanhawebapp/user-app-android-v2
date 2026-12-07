@@ -27,16 +27,17 @@ export const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 20,
     flexShrink: 0,
-    maxWidth: '55%',
+    maxWidth: '75%',
     // Sit flush on the card's right edge (skip Chat/Call column:
     // actionButton 48 + gap 12 + actionButton 48 + marginLeft 4)
-    marginRight: -(48 + 12 + 48 + 4),
+    marginRight: -(48 + 5 + 48 + 4),
   },
   tagText: {
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '700',
     includeFontPadding: false,
+
   },
   avatarContainer: {
     width: 68,
