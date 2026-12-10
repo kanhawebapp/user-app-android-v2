@@ -47,14 +47,8 @@ const SadeSatiView: React.FC<SadeSatiViewProps> = ({
     [result?.payload],
   );
 
-  const {
-    data,
-    activeTab,
-    setActiveTab,
-    tabLoading,
-    tabError,
-    reloadTab,
-  } = useSadeSati(payload);
+  const {data, activeTab, setActiveTab, tabLoading, tabError, reloadTab} =
+    useSadeSati(payload);
 
   const renderLoading = () => (
     <View>
@@ -329,23 +323,6 @@ const SadeSatiView: React.FC<SadeSatiViewProps> = ({
   return (
     <SafeAreaView
       style={[styles.container, {backgroundColor: colors.background.primary}]}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <Icon
-            name="arrow-back"
-            size={22}
-            color={colors.text.primary}
-            library="MaterialIcons"
-          />
-        </TouchableOpacity>
-        <Text
-          variant="h6"
-          weight="bold"
-          style={{color: colors.text.primary, flex: 1}}>
-          {serviceTitle || 'Sade Sati'}
-        </Text>
-      </View>
-
       <ChartTabs
         tabs={SADE_SATI_TABS}
         activeKey={activeTab}

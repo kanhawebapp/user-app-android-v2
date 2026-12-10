@@ -81,6 +81,12 @@ const CALCULATORS: CalculatorCard[] = [
     subtitle: 'Check Pitra Dosha in your Kundli',
     image: images.PitraDosha,
   },
+  {
+    id: 'sadhesati',
+    title: 'Sadhe Sati Calculator',
+    subtitle: 'Check your Shani Sade Sati status, phases & remedies',
+    image: images.Sadesati,
+  },
 ];
 
 export interface AstrologyCalculatorProps {

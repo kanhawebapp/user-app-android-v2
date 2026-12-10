@@ -15,7 +15,8 @@ export type SuggestionCalculatorKind =
   | 'lalkitab'
   | 'kp'
   | 'kaalsarp'
-  | 'pitradosha';
+  | 'pitradosha'
+  | 'sadhesati';
 
 export const isSuggestionCalculatorKind = (
   value: unknown,
@@ -26,7 +27,8 @@ export const isSuggestionCalculatorKind = (
   value === 'lalkitab' ||
   value === 'kp' ||
   value === 'kaalsarp' ||
-  value === 'pitradosha';
+  value === 'pitradosha' ||
+  value === 'sadhesati';
 
 export const getSuggestionCalculatorTitle = (
   kind: SuggestionCalculatorKind,
@@ -46,6 +48,8 @@ export const getSuggestionCalculatorTitle = (
       return 'Kaal Sarp Calculator';
     case 'pitradosha':
       return 'Pitra Dosha Calculator';
+    case 'sadhesati':
+      return 'Sadhe Sati Calculator';
     default:
       return 'Astrology Calculator';
   }
@@ -69,6 +73,8 @@ export const getSuggestionSubmitLabel = (
       return 'GET KAAL SARP REPORT';
     case 'pitradosha':
       return 'GET PITRA DOSHA REPORT';
+    case 'sadhesati':
+      return 'GET SADHE SATI REPORT';
     default:
       return 'GET RECOMMENDATION';
   }
