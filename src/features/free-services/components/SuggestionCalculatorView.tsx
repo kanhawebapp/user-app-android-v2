@@ -54,6 +54,7 @@ import {
   type KpPlanetView,
 } from '../utils/kpCalculator';
 import ListStateView from './ListStateView';
+import {GoBack} from '../../../components';
 
 export interface SuggestionCalculatorViewProps {
   result: any;
@@ -112,7 +113,9 @@ const FieldRow = React.memo(
           style={[styles.fieldLabel, {color: labelColor}]}>
           {label}
         </Text>
-        <Text variant="bodySmall" style={[styles.fieldValue, {color: valueColor}]}>
+        <Text
+          variant="bodySmall"
+          style={[styles.fieldValue, {color: valueColor}]}>
           {display}
         </Text>
       </View>
@@ -140,23 +143,22 @@ const SectionBadge = React.memo(
 
 const SectionHeading = React.memo(
   ({title, color}: {title: string; color: string}) => (
-    <Text
-      variant="h6"
-      weight="semibold"
-      style={[styles.sectionTitle, {color}]}>
+    <Text variant="h6" weight="semibold" style={[styles.sectionTitle, {color}]}>
       {title}
     </Text>
   ),
 );
 
-const LoadingBlock = React.memo(({color, textColor}: {color: string; textColor: string}) => (
-  <View style={styles.loadingWrap}>
-    <ActivityIndicator size="large" color={color} />
-    <Text variant="caption" style={[styles.loadingText, {color: textColor}]}>
-      Loading report...
-    </Text>
-  </View>
-));
+const LoadingBlock = React.memo(
+  ({color, textColor}: {color: string; textColor: string}) => (
+    <View style={styles.loadingWrap}>
+      <ActivityIndicator size="large" color={color} />
+      <Text variant="caption" style={[styles.loadingText, {color: textColor}]}>
+        Loading report...
+      </Text>
+    </View>
+  ),
+);
 
 const GemSectionCard = React.memo(
   ({
@@ -329,7 +331,9 @@ const LalSignCard = React.memo(
           </Text>
         ) : (
           sign.placements.map(placement => (
-            <View key={`${sign.key}-${placement.name}`} style={styles.placementBlock}>
+            <View
+              key={`${sign.key}-${placement.name}`}
+              style={styles.placementBlock}>
               <FieldRow
                 label="Planet"
                 value={
@@ -610,9 +614,7 @@ const KpHouseCard = React.memo(
         <FieldRow
           label="Significator planets"
           value={
-            house.significators.length
-              ? house.significators.join(', ')
-              : null
+            house.significators.length ? house.significators.join(', ') : null
           }
           labelColor={textSecondary}
           valueColor={textPrimary}
@@ -628,13 +630,7 @@ const KpHouseCard = React.memo(
 );
 
 const SectionError = React.memo(
-  ({
-    message,
-    onRetry,
-  }: {
-    message: string;
-    onRetry: () => void;
-  }) => (
+  ({message, onRetry}: {message: string; onRetry: () => void}) => (
     <ListStateView error errorText={message} onRetry={onRetry} />
   ),
 );
@@ -741,9 +737,7 @@ const RemedyCalculatorBody: React.FC<{
 
   if (calculatorKind === 'puja') {
     if (!pujaItems.length) {
-      return (
-        <ListStateView empty emptyText="No puja suggestions available." />
-      );
+      return <ListStateView empty emptyText="No puja suggestions available." />;
     }
 
     return (
@@ -755,10 +749,16 @@ const RemedyCalculatorBody: React.FC<{
               <Text
                 variant="caption"
                 weight="semibold"
-                style={{color: colors.primary.main, marginBottom: 6, textAlign: 'center'}}>
+                style={{
+                  color: colors.primary.main,
+                  marginBottom: 6,
+                  textAlign: 'center',
+                }}>
                 Summary
               </Text>
-              <Text variant="bodySmall" style={{color: colors.text.primary, textAlign: 'center'}}>
+              <Text
+                variant="bodySmall"
+                style={{color: colors.text.primary, textAlign: 'center'}}>
                 {pujaSummary}
               </Text>
             </View>
@@ -878,9 +878,7 @@ const LalKitabCalculatorBody: React.FC<{result: any}> = ({result}) => {
   }
 
   if (!hasAnyData) {
-    return (
-      <ListStateView empty emptyText="No Lal Kitab data available." />
-    );
+    return <ListStateView empty emptyText="No Lal Kitab data available." />;
   }
 
   return (
@@ -1078,10 +1076,24 @@ const SuggestionCalculatorView: React.FC<SuggestionCalculatorViewProps> = ({
       return <KpCalculatorBody result={result} />;
     }
     if (calculatorKind === 'kaalsarp') {
-      return <KalsarpaDoshaView result={result} serviceTitle={serviceTitle} onBack={onBack} />;
+      return (
+        <KalsarpaDoshaView
+          result={result}
+          serviceTitle={serviceTitle}
+          onBack={onBack}
+          embedded
+        />
+      );
     }
     if (calculatorKind === 'pitradosha') {
-      return <PitraDoshaView result={result} serviceTitle={serviceTitle} onBack={onBack} />;
+      return (
+        <PitraDoshaView
+          result={result}
+          serviceTitle={serviceTitle}
+          onBack={onBack}
+          embedded
+        />
+      );
     }
     if (calculatorKind === 'sadhesati') {
       return (
@@ -1089,47 +1101,20 @@ const SuggestionCalculatorView: React.FC<SuggestionCalculatorViewProps> = ({
           result={result}
           serviceTitle={serviceTitle}
           onBack={onBack}
+          embedded
         />
       );
     }
     return (
-      <RemedyCalculatorBody
-        calculatorKind={calculatorKind}
-        result={result}
-      />
+      <RemedyCalculatorBody calculatorKind={calculatorKind} result={result} />
     );
   };
 
   return (
     <SafeAreaView
       style={[styles.safe, {backgroundColor: colors.background.primary}]}
-      edges={['top', 'left', 'right']}>
-      <View
-        style={[
-          styles.header,
-          {
-            backgroundColor: colors.background.primary,
-            borderBottomColor: colors.border?.light || 'rgba(0,0,0,0.06)',
-          },
-        ]}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
-          <Icon
-            name="arrow-back"
-            size={22}
-            color={colors.text.primary}
-            library="MaterialIcons"
-          />
-        </TouchableOpacity>
-        <View style={styles.headerTextWrap}>
-          <Text
-            variant="h6"
-            weight="semibold"
-            numberOfLines={1}
-            style={{color: colors.text.primary}}>
-            {title}
-          </Text>
-        </View>
-      </View>
+      edges={['left', 'right']}>
+      <GoBack onBack={onBack} title={title} />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -1158,20 +1143,21 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   content: {
-    padding: 16,
-    paddingBottom: 40,
+    paddingHorizontal: 16,
+    paddingTop: 2,
+    paddingBottom: 24,
   },
   list: {
-    gap: 12,
+    gap: 10,
   },
   sectionTitle: {
     marginBottom: 4,
-    marginTop: 8,
+    marginTop: 0,
   },
   resultCard: {
     overflow: 'hidden',
     padding: 0,
-    marginBottom: 4,
+    marginBottom: 0,
     alignItems: 'stretch',
     justifyContent: 'flex-start',
     width: '100%',
@@ -1189,7 +1175,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.04)',
   },
   resultContent: {
-    padding: 16,
+    padding: 14,
     width: '100%',
   },
   badge: {
@@ -1197,13 +1183,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   fieldRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: 'rgba(0,0,0,0.05)',
   },
@@ -1223,14 +1209,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   pujaTitle: {
-    marginBottom: 12,
-    marginTop: 4,
+    marginBottom: 8,
+    marginTop: 2,
   },
   placementBlock: {
-    marginBottom: 4,
+    marginBottom: 2,
     paddingTop: 4,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(0,0,0,0.06)',

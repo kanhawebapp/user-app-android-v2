@@ -32,12 +32,15 @@ export interface SadeSatiViewProps {
   result: any;
   serviceTitle?: string;
   onBack: () => void;
+  /** When rendered inside SuggestionCalculatorView, skip SafeAreaView/ScrollView. */
+  embedded?: boolean;
 }
 
 const SadeSatiView: React.FC<SadeSatiViewProps> = ({
   result,
   serviceTitle,
   onBack,
+  embedded = false,
 }) => {
   const theme = useTheme();
   const colors = theme.colors;
@@ -320,6 +323,19 @@ const SadeSatiView: React.FC<SadeSatiViewProps> = ({
     return renderStatusTab();
   };
 
+  if (embedded) {
+    return (
+      <View style={styles.embeddedContent}>
+        <ChartTabs
+          tabs={SADE_SATI_TABS}
+          activeKey={activeTab}
+          onChange={key => setActiveTab(key as SadeSatiTab)}
+        />
+        <View style={styles.embeddedTabBody}>{renderTabContent()}</View>
+      </View>
+    );
+  }
+
   return (
     <SafeAreaView
       style={[styles.container, {backgroundColor: colors.background.primary}]}>
@@ -358,6 +374,12 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     paddingBottom: 32,
+  },
+  embeddedContent: {
+    paddingBottom: 8,
+  },
+  embeddedTabBody: {
+    marginTop: 8,
   },
   statusBanner: {
     flexDirection: 'row',

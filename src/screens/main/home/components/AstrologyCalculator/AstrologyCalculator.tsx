@@ -250,10 +250,10 @@ const AstrologyCalculator: React.FC<AstrologyCalculatorProps> = ({style}) => {
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 24,
+    marginBottom: 8,
   },
   header: {
-    marginBottom: 12,
+    marginBottom: 10,
   },
   scrollContent: {
     paddingRight: 4,
@@ -279,11 +279,13 @@ const styles = StyleSheet.create({
     height: IMAGE_HEIGHT,
   },
   content: {
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 10,
     width: '100%',
   },
   subtitle: {
-    marginTop: 4,
+    marginTop: 2,
   },
 });
 

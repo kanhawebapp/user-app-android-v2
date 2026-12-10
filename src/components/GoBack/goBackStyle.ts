@@ -66,7 +66,7 @@ export const goBackStyle = StyleSheet.create({
   container: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: typography.padding.xl,
-    paddingBottom: typography.padding.lg,
+    paddingBottom: 2,
     borderBottomLeftRadius: typography.borderRadius.xl,
     borderBottomRightRadius: typography.borderRadius.xl,
 
@@ -82,7 +82,7 @@ export const goBackStyle = StyleSheet.create({
     alignItems: 'center',
     // minHeight: 48,
     position: 'relative',
-    marginBottom: typography.spacing.lg,
+    marginBottom: 0,
   },
 
   leftSection: {

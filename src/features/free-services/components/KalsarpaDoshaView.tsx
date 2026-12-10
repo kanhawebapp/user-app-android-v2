@@ -23,12 +23,15 @@ export interface KalsarpaDoshaViewProps {
   result: any;
   serviceTitle?: string;
   onBack: () => void;
+  /** When rendered inside SuggestionCalculatorView, skip SafeAreaView/ScrollView. */
+  embedded?: boolean;
 }
 
 const KalsarpaDoshaView: React.FC<KalsarpaDoshaViewProps> = ({
   result,
   serviceTitle,
   onBack,
+  embedded = false,
 }) => {
   const theme = useTheme();
   const colors = theme.colors;
@@ -124,6 +127,10 @@ const KalsarpaDoshaView: React.FC<KalsarpaDoshaViewProps> = ({
     );
   };
 
+  if (embedded) {
+    return <View style={styles.embeddedContent}>{renderContent()}</View>;
+  }
+
   return (
     <SafeAreaView
       style={[styles.container, {backgroundColor: colors.background.primary}]}>
@@ -156,5 +163,8 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     paddingBottom: 32,
+  },
+  embeddedContent: {
+    paddingBottom: 8,
   },
 });
