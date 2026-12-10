@@ -66,7 +66,7 @@ export const goBackStyle = StyleSheet.create({
   container: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: typography.padding.xl,
-    paddingBottom: 2,
+    paddingBottom: 8,
     borderBottomLeftRadius: typography.borderRadius.xl,
     borderBottomRightRadius: typography.borderRadius.xl,
 

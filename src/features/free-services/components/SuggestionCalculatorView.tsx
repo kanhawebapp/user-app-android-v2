@@ -1144,15 +1144,15 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 16,
-    paddingTop: 2,
+    paddingTop: 10,
     paddingBottom: 24,
   },
   list: {
-    gap: 10,
+    gap: 14,
   },
   sectionTitle: {
-    marginBottom: 4,
-    marginTop: 0,
+    marginBottom: 8,
+    marginTop: 4,
   },
   resultCard: {
     overflow: 'hidden',
@@ -1183,7 +1183,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   fieldRow: {
     flexDirection: 'row',

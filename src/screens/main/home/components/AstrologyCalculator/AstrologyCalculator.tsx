@@ -29,7 +29,7 @@ type CalculatorCard = {
 };
 
 const CARD_WIDTH = 220;
-const CARD_MARGIN_RIGHT = 12;
+const CARD_MARGIN_RIGHT = 14;
 const CARD_STRIDE = CARD_WIDTH + CARD_MARGIN_RIGHT;
 const IMAGE_HEIGHT = 140;
 
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   header: {
-    marginBottom: 10,
+    marginBottom: 12,
   },
   scrollContent: {
     paddingRight: 4,
@@ -279,13 +279,13 @@ const styles = StyleSheet.create({
     height: IMAGE_HEIGHT,
   },
   content: {
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 12,
     width: '100%',
   },
   subtitle: {
-    marginTop: 2,
+    marginTop: 4,
   },
 });
 
