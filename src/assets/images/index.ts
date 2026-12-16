@@ -32,8 +32,8 @@ const images = {
   Kp: require('./kp.png'),
   Kaalsarp: require('./kaalsarp.png'),
   PitraDosha: require('./pitradosh.png'),
-    Sadesati: require('./sadesati.png'),
-
+  Sadesati: require('./sadesati.png'),
+  Mangal: require('./mangal.png'),
 };
 
 // const bottomImg ={

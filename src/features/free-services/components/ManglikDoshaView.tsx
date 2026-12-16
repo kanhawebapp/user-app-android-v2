@@ -23,12 +23,24 @@ export interface ManglikDoshaViewProps {
   result: any;
   serviceTitle?: string;
   onBack: () => void;
+  /** When rendered inside SuggestionCalculatorView, skip SafeAreaView/ScrollView. */
+  embedded?: boolean;
 }
+
+const manglikStatusText = (
+  present: boolean | null | undefined,
+): string | null => {
+  if (present === null || present === undefined) {
+    return null;
+  }
+  return present ? 'Manglik' : 'Non-Manglik';
+};
 
 const ManglikDoshaView: React.FC<ManglikDoshaViewProps> = ({
   result,
   serviceTitle,
   onBack,
+  embedded = false,
 }) => {
   const theme = useTheme();
   const colors = theme.colors;
@@ -78,18 +90,21 @@ const ManglikDoshaView: React.FC<ManglikDoshaViewProps> = ({
           title="Manglik Status"
           icon={{name: 'warning', library: 'MaterialIcons'}}
           items={[
-            {label: 'Present', value: presentText(data?.present)},
-            {label: 'Status', value: data?.status},
+            {
+              label: 'Manglik Status',
+              value: manglikStatusText(data?.present),
+            },
+            {label: 'Dosha Status', value: data?.status},
             {
               label: 'Manglik Percentage',
               value: formatPercent(data?.percentage),
             },
             {
-              label: 'After Cancellation',
+              label: 'Percentage After Cancellation',
               value: formatPercent(data?.percentageAfterCancellation),
             },
             {
-              label: 'Mars Cancelled',
+              label: 'Mars Manglik Cancellation',
               value:
                 data?.isMarsCancelled === null ||
                 data?.isMarsCancelled === undefined
@@ -99,32 +114,44 @@ const ManglikDoshaView: React.FC<ManglikDoshaViewProps> = ({
           ]}
         />
 
-        <DoshaReportSection
-          title="Manglik Report"
-          icon={{name: 'menu-book', library: 'MaterialIcons'}}
-          items={data?.reportParagraphs || []}
-        />
+        {data?.basedOnAspect && data.basedOnAspect.length > 0 ? (
+          <DoshaReportSection
+            title="Based on Aspect"
+            icon={{name: 'visibility', library: 'MaterialIcons'}}
+            items={data.basedOnAspect}
+          />
+        ) : null}
 
-        <DoshaReportSection
-          title="Manglik in House"
-          icon={{name: 'home', library: 'MaterialIcons'}}
-          items={data?.basedOnHouse || []}
-        />
+        {data?.basedOnHouse && data.basedOnHouse.length > 0 ? (
+          <DoshaReportSection
+            title="Based on House"
+            icon={{name: 'home', library: 'MaterialIcons'}}
+            items={data.basedOnHouse}
+          />
+        ) : null}
 
-        <DoshaReportSection
-          title="Based on Aspect"
-          icon={{name: 'visibility', library: 'MaterialIcons'}}
-          items={data?.basedOnAspect || []}
-        />
+        {data?.reportParagraphs && data.reportParagraphs.length > 0 ? (
+          <DoshaReportSection
+            title="Manglik Report"
+            icon={{name: 'menu-book', library: 'MaterialIcons'}}
+            items={data.reportParagraphs}
+          />
+        ) : null}
 
-        <DoshaReportSection
-          title="Cancellation Rules"
-          icon={{name: 'fact-check', library: 'MaterialIcons'}}
-          items={data?.cancelRules || []}
-        />
+        {data?.cancelRules && data.cancelRules.length > 0 ? (
+          <DoshaReportSection
+            title="Cancellation Rules"
+            icon={{name: 'fact-check', library: 'MaterialIcons'}}
+            items={data.cancelRules}
+          />
+        ) : null}
       </View>
     );
   };
+
+  if (embedded) {
+    return <View style={styles.embeddedContent}>{renderContent()}</View>;
+  }
 
   return (
     <SafeAreaView
@@ -175,5 +202,8 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     paddingBottom: 32,
+  },
+  embeddedContent: {
+    paddingBottom: 8,
   },
 });

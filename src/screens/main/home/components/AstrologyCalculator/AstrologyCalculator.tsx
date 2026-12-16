@@ -87,6 +87,12 @@ const CALCULATORS: CalculatorCard[] = [
     subtitle: 'Check your Shani Sade Sati status, phases & remedies',
     image: images.Sadesati,
   },
+  {
+    id: 'manglik',
+    title: 'Manglik Dosha',
+    subtitle: 'Indian Astrology / Manglik Dosha',
+    image: images.Mangal,
+  },
 ];
 
 export interface AstrologyCalculatorProps {

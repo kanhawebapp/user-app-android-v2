@@ -309,7 +309,16 @@ export type RootStackParamList = {
   };
   SuggestionCalculator: {
     result?: any;
-    calculatorKind?: 'gem' | 'puja' | 'rudraksha' | 'lalkitab' | 'kp';
+    calculatorKind?:
+      | 'gem'
+      | 'puja'
+      | 'rudraksha'
+      | 'lalkitab'
+      | 'kp'
+      | 'kaalsarp'
+      | 'pitradosha'
+      | 'sadhesati'
+      | 'manglik';
     serviceTitle?: string;
   };
   LalKitab: {

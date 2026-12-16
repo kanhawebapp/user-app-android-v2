@@ -27,6 +27,7 @@ import {
 import {useLalKitab} from '../hooks/useLalKitab';
 import {useKpCalculator} from '../hooks/useKpCalculator';
 import KalsarpaDoshaView from './KalsarpaDoshaView';
+import ManglikDoshaView from './ManglikDoshaView';
 import PitraDoshaView from './PitraDoshaView';
 import SadeSatiView from './SadeSatiView';
 import {
@@ -1098,6 +1099,16 @@ const SuggestionCalculatorView: React.FC<SuggestionCalculatorViewProps> = ({
     if (calculatorKind === 'sadhesati') {
       return (
         <SadeSatiView
+          result={result}
+          serviceTitle={serviceTitle}
+          onBack={onBack}
+          embedded
+        />
+      );
+    }
+    if (calculatorKind === 'manglik') {
+      return (
+        <ManglikDoshaView
           result={result}
           serviceTitle={serviceTitle}
           onBack={onBack}

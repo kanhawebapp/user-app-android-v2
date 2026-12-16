@@ -16,7 +16,8 @@ export type SuggestionCalculatorKind =
   | 'kp'
   | 'kaalsarp'
   | 'pitradosha'
-  | 'sadhesati';
+  | 'sadhesati'
+  | 'manglik';
 
 export const isSuggestionCalculatorKind = (
   value: unknown,
@@ -28,7 +29,8 @@ export const isSuggestionCalculatorKind = (
   value === 'kp' ||
   value === 'kaalsarp' ||
   value === 'pitradosha' ||
-  value === 'sadhesati';
+  value === 'sadhesati' ||
+  value === 'manglik';
 
 export const getSuggestionCalculatorTitle = (
   kind: SuggestionCalculatorKind,
@@ -50,6 +52,8 @@ export const getSuggestionCalculatorTitle = (
       return 'Pitra Dosha Calculator';
     case 'sadhesati':
       return 'Sadhe Sati Calculator';
+    case 'manglik':
+      return 'Manglik Dosha';
     default:
       return 'Astrology Calculator';
   }
@@ -75,6 +79,8 @@ export const getSuggestionSubmitLabel = (
       return 'GET PITRA DOSHA REPORT';
     case 'sadhesati':
       return 'GET SADHE SATI REPORT';
+    case 'manglik':
+      return 'GET MANGLIK DOSHA REPORT';
     default:
       return 'GET RECOMMENDATION';
   }

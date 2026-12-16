@@ -150,6 +150,12 @@ describe('normalizeManglik', () => {
     });
     expect(isManglikEmpty(normalizeManglik(null))).toBe(true);
   });
+
+  it('treats Non-Manglik (is_present false) as non-empty', () => {
+    const data = normalizeManglik({is_present: false});
+    expect(data.present).toBe(false);
+    expect(isManglikEmpty(data)).toBe(false);
+  });
 });
 
 describe('normalizeKalsarpa', () => {

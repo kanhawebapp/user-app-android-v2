@@ -178,6 +178,10 @@ export const isManglikEmpty = (data: ManglikData | null): boolean => {
   if (!data) {
     return true;
   }
+  // `is_present: false` (Non-Manglik) is still a valid API outcome.
+  if (data.present !== null) {
+    return false;
+  }
   return (
     data.percentage === null &&
     data.status === null &&
