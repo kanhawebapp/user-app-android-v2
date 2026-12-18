@@ -21,12 +21,23 @@ import {
   type SuggestionCalculatorKind,
 } from '../../../../../features/free-services/utils/suggestionCalculator';
 
-type CalculatorCard = {
-  id: SuggestionCalculatorKind | 'nakshatra' | 'numerology';
+type CalculatorCardBase = {
   title: string;
   subtitle: string;
   image: ImageSourcePropType;
 };
+
+type PanelCalculatorCard = CalculatorCardBase & {
+  id: SuggestionCalculatorKind | 'nakshatra' | 'numerology';
+};
+
+/** Calculators with their own input screen, opened without KundliPanel. */
+type RouteCalculatorCard = CalculatorCardBase & {
+  id: 'kundlimilan';
+  route: string;
+};
+
+type CalculatorCard = PanelCalculatorCard | RouteCalculatorCard;
 
 const CARD_WIDTH = 220;
 const CARD_MARGIN_RIGHT = 14;
@@ -105,18 +116,25 @@ const CALCULATORS: CalculatorCard[] = [
     subtitle: 'Your numbers, lucky colors & remedies',
     image: images.Numero,
   },
+  {
+    id: 'kundlimilan',
+    title: 'Kundali Milan Calculator',
+    subtitle: 'Ashtakoot Guna Milan & compatibility',
+    image: images.KundliMatch,
+    route: 'MatchMaking',
+  },
 ];
 
 const NAKSHATRA_SUBMIT_LABEL = 'GET NAKSHATRA REPORT';
 const NUMEROLOGY_SUBMIT_LABEL = 'GET NUMEROLOGY REPORT';
 
 /** Calculators that open their own screen instead of SuggestionCalculator. */
-const DEDICATED_ROUTES: Partial<Record<CalculatorCard['id'], string>> = {
+const DEDICATED_ROUTES: Partial<Record<PanelCalculatorCard['id'], string>> = {
   nakshatra: 'NakshatraPrediction',
   numerology: 'Numerology',
 };
 
-const getSubmitLabel = (id: CalculatorCard['id']): string => {
+const getSubmitLabel = (id: PanelCalculatorCard['id']): string => {
   if (id === 'nakshatra') {
     return NAKSHATRA_SUBMIT_LABEL;
   }
@@ -188,13 +206,20 @@ const AstrologyCalculator: React.FC<AstrologyCalculatorProps> = ({style}) => {
   const theme = useTheme();
   const colors = theme.colors;
   const navigation = useNavigation<any>();
-  const [selected, setSelected] = useState<CalculatorCard | null>(null);
+  const [selected, setSelected] = useState<PanelCalculatorCard | null>(null);
 
   const data = useMemo(() => CALCULATORS, []);
 
-  const handleOpen = useCallback((item: CalculatorCard) => {
-    setSelected(item);
-  }, []);
+  const handleOpen = useCallback(
+    (item: CalculatorCard) => {
+      if ('route' in item) {
+        navigation.navigate(item.route);
+        return;
+      }
+      setSelected(item);
+    },
+    [navigation],
+  );
 
   const handleClose = useCallback(() => {
     setSelected(null);
