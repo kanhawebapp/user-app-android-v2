@@ -20,6 +20,8 @@ import ChartTabs from './ChartTabs';
 import InfoCard from './InfoCard';
 import ListStateView from './ListStateView';
 import {InfoCardSkeleton, LifePredictionCardSkeleton} from './Skeletons';
+import {GoBack} from '../../../components';
+import {goBack} from '../../../services/navigation/NavigationService';
 
 export interface NakshatraPredictionViewProps {
   /** Navigation result carrying the stored Kundli birth-details payload. */
@@ -221,22 +223,7 @@ const NakshatraPredictionView: React.FC<NakshatraPredictionViewProps> = ({
   return (
     <SafeAreaView
       style={[styles.container, {backgroundColor: colors.background.primary}]}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <Icon
-            name="arrow-back"
-            size={22}
-            color={colors.text.primary}
-            library="MaterialIcons"
-          />
-        </TouchableOpacity>
-        <Text
-          variant="h6"
-          weight="bold"
-          style={{color: colors.text.primary, flex: 1}}>
-          {serviceTitle || 'Nakshatra Prediction'}
-        </Text>
-      </View>
+      <GoBack title={serviceTitle} onBack={goBack} />
 
       <ChartTabs
         tabs={NAKSHATRA_PREDICTION_TABS}
