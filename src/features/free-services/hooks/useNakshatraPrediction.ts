@@ -19,7 +19,9 @@ import {
   getDailyNakshatraPrediction,
   getNextNakshatraPrediction,
   getPreviousNakshatraPrediction,
+  resolveAstrologyLanguage,
 } from '../../../services/api/astrologyApi/astrology.api';
+import {useAppStore} from '../../../stores/app.store';
 import type {
   AstrologyMuhurtaPayload,
   DailyNakshatraPredictionResponse,
@@ -72,8 +74,9 @@ const emptyCache = (): Record<
 > => ({yesterday: null, today: null, tomorrow: null});
 
 /**
- * Cache key for a tab: the endpoint + the birth details + the current day, so
- * yesterday's prediction is not served again once that day has passed.
+ * Cache key for a tab: the endpoint + the birth details + the current day +
+ * the request language, so yesterday's prediction is not served again once
+ * that day has passed, nor a prediction in a previously selected language.
  */
 const cacheKeyFor = (
   tab: NakshatraPredictionTab,
@@ -82,6 +85,7 @@ const cacheKeyFor = (
   buildKundliCacheKey(NAKSHATRA_PREDICTION_ENDPOINTS[tab], {
     ...payload,
     as_of: getTodayCacheSuffix(),
+    lang: resolveAstrologyLanguage(useAppStore.getState().language),
   });
 
 export const useNakshatraPrediction = (

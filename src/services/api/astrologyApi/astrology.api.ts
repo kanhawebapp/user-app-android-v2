@@ -527,13 +527,11 @@ export const getSunSignPredictionNext = async (
 // replaced with the prediction date.
 // ============================================
 
-/** The Nakshatra predictions are always requested in English. */
-const NAKSHATRA_HEADERS = {'Accept-Language': 'en'};
-
+/** The Nakshatra predictions are requested in the app language. */
 const requestNakshatra = <T>(
   endpoint: string,
   payload: AstrologyMuhurtaPayload,
-): Promise<T> => requestAstrology<T>(endpoint, payload, NAKSHATRA_HEADERS);
+): Promise<T> => requestAstrology<T>(endpoint, payload, getSadhesatiHeaders());
 
 /** POST /v1/daily_nakshatra_prediction/previous — yesterday's prediction. */
 export const getPreviousNakshatraPrediction = async (

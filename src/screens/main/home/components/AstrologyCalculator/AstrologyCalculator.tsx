@@ -22,7 +22,7 @@ import {
 } from '../../../../../features/free-services/utils/suggestionCalculator';
 
 type CalculatorCard = {
-  id: SuggestionCalculatorKind;
+  id: SuggestionCalculatorKind | 'nakshatra';
   title: string;
   subtitle: string;
   image: ImageSourcePropType;
@@ -93,7 +93,15 @@ const CALCULATORS: CalculatorCard[] = [
     subtitle: 'Indian Astrology / Manglik Dosha',
     image: images.Mangal,
   },
+  {
+    id: 'nakshatra',
+    title: 'Daily Nakshatra Prediction',
+    subtitle: 'Previous day, today & next day predictions',
+    image: images.Nakshatra,
+  },
 ];
+
+const NAKSHATRA_SUBMIT_LABEL = 'GET NAKSHATRA PREDICTION';
 
 export interface AstrologyCalculatorProps {
   style?: any;
@@ -178,6 +186,13 @@ const AstrologyCalculator: React.FC<AstrologyCalculatorProps> = ({style}) => {
       const kind = current.id;
       const title = current.title;
       setSelected(null);
+      if (kind === 'nakshatra') {
+        navigation.navigate('NakshatraPrediction', {
+          result,
+          serviceTitle: title,
+        });
+        return;
+      }
       navigation.navigate('SuggestionCalculator', {
         result,
         calculatorKind: kind,
@@ -244,7 +259,11 @@ const AstrologyCalculator: React.FC<AstrologyCalculatorProps> = ({style}) => {
           serviceTitle={selected.title}
           formTitle={SUGGESTION_FORM_TITLE}
           formDescription={SUGGESTION_FORM_DESCRIPTION}
-          submitLabel={getSuggestionSubmitLabel(selected.id)}
+          submitLabel={
+            selected.id === 'nakshatra'
+              ? NAKSHATRA_SUBMIT_LABEL
+              : getSuggestionSubmitLabel(selected.id)
+          }
           showGender={false}
           onClose={handleClose}
           onSuccess={handleSuccess}

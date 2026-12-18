@@ -241,6 +241,7 @@ const NakshatraPredictionView: React.FC<NakshatraPredictionViewProps> = ({
       <ChartTabs
         tabs={NAKSHATRA_PREDICTION_TABS}
         activeKey={activeTab}
+        disabled={loading}
         onChange={key => {
           if (isNakshatraPredictionTab(key)) {
             setActiveTab(key);

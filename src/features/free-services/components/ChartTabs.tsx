@@ -13,13 +13,20 @@ export interface ChartTabsProps {
   tabs: ChartTabItem[];
   activeKey: string;
   onChange: (key: string) => void;
+  /** Blocks tab changes, e.g. while the active tab is loading. */
+  disabled?: boolean;
 }
 
 /**
  * Segmented tab bar used on the Birth Chart screen
  * (Basic / Planets / Divisional Charts).
  */
-const ChartTabs: React.FC<ChartTabsProps> = ({tabs, activeKey, onChange}) => {
+const ChartTabs: React.FC<ChartTabsProps> = ({
+  tabs,
+  activeKey,
+  onChange,
+  disabled = false,
+}) => {
   const theme = useTheme();
   const colors = theme.colors;
 
@@ -39,6 +46,8 @@ const ChartTabs: React.FC<ChartTabsProps> = ({tabs, activeKey, onChange}) => {
               isActive && {backgroundColor: colors.primary.main},
             ]}
             onPress={() => onChange(tab.key)}
+            disabled={disabled}
+            accessibilityState={{selected: isActive, disabled}}
             activeOpacity={0.85}
             testID={`chart-tab-${tab.key}`}>
             <Text

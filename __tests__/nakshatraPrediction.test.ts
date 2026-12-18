@@ -122,11 +122,11 @@ describe('resolveNakshatraPredictionInput', () => {
 });
 
 describe('tab definitions', () => {
-  it('exposes Yesterday / Today / Tomorrow in order', () => {
+  it('exposes Previous Day / Today / Next Day in order', () => {
     expect(NAKSHATRA_PREDICTION_TABS.map(tab => tab.label)).toEqual([
-      'Yesterday',
+      'Previous Day',
       'Today',
-      'Tomorrow',
+      'Next Day',
     ]);
   });
 
@@ -198,10 +198,10 @@ describe('normalizeNakshatraPrediction', () => {
 
       const label =
         tab === 'yesterday'
-          ? 'Yesterday'
+          ? 'Previous Day'
           : tab === 'today'
           ? 'Today'
-          : 'Tomorrow';
+          : 'Next Day';
 
       expect(viewModel.title).toBe(`Nakshatra Prediction: ${label}`);
       expect(viewModel.moonSign).toBe('Cancer');
@@ -225,6 +225,7 @@ describe('normalizeNakshatraPrediction', () => {
     const viewModel = normalizeNakshatraPrediction(
       {prediction: {health: '  ', emotions: null}},
       'today',
+      new Date(2026, 8, 29),
     )!;
 
     expect(viewModel.moonSign).toBe('—');

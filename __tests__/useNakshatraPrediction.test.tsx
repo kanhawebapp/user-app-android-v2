@@ -15,6 +15,7 @@ jest.mock('../src/services/api/astrologyApi/astrology.api', () => ({
   getDailyNakshatraPrediction: jest.fn(),
   getNextNakshatraPrediction: jest.fn(),
   getPreviousNakshatraPrediction: jest.fn(),
+  resolveAstrologyLanguage: jest.fn(() => 'en'),
 }));
 
 const mocked = {

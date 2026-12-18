@@ -34,6 +34,7 @@ const images = {
   PitraDosha: require('./pitradosh.png'),
   Sadesati: require('./sadesati.png'),
   Mangal: require('./mangal.png'),
+  Nakshatra: require('./nakshatra.png'),
 };
 
 // const bottomImg ={

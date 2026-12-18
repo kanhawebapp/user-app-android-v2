@@ -46,14 +46,14 @@ export interface NakshatraPredictionViewModel {
   sections: NakshatraPredictionSection[];
 }
 
-/** Yesterday / Today / Tomorrow tab definitions. */
+/** Previous Day / Today / Next Day tab definitions. */
 export const NAKSHATRA_PREDICTION_TABS: {
   key: NakshatraPredictionTab;
   label: string;
 }[] = [
-  {key: 'yesterday', label: 'Yesterday'},
+  {key: 'yesterday', label: 'Previous Day'},
   {key: 'today', label: 'Today'},
-  {key: 'tomorrow', label: 'Tomorrow'},
+  {key: 'tomorrow', label: 'Next Day'},
 ];
 
 /** Endpoint cache key per tab (matches the three API paths). */

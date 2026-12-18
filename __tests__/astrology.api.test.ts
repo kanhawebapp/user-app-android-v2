@@ -33,6 +33,7 @@ import type {
   HoroscopeChartPayload,
   MatchMakingPayload,
 } from '../src/services/api/astrologyApi/astrology.types';
+import {useAppStore} from '../src/stores/app.store';
 
 jest.mock('axios', () => ({
   create: jest.fn(() => ({
@@ -387,7 +388,7 @@ describe('Daily Nakshatra prediction endpoints', () => {
     expect(result).toEqual(RESPONSE);
   });
 
-  it('requests English content and shares the existing auth client', async () => {
+  it('requests content in the app language and shares the existing auth client', async () => {
     getRequestMock().mockResolvedValue({data: RESPONSE});
 
     await getPreviousNakshatraPrediction(BASIC_PAYLOAD);
@@ -402,6 +403,25 @@ describe('Daily Nakshatra prediction endpoints', () => {
         expect.objectContaining({'Accept-Language': 'en'}),
       );
       expect(config.auth).toBeUndefined();
+    });
+  });
+
+  it('sends the selected app language on all three endpoints', async () => {
+    getRequestMock().mockResolvedValue({data: RESPONSE});
+    useAppStore.setState({language: 'hi'});
+
+    try {
+      await getPreviousNakshatraPrediction(BASIC_PAYLOAD);
+      await getDailyNakshatraPrediction(BASIC_PAYLOAD);
+      await getNextNakshatraPrediction(BASIC_PAYLOAD);
+    } finally {
+      useAppStore.setState({language: 'en'});
+    }
+
+    getRequestMock().mock.calls.forEach(([config]) => {
+      expect(config.headers).toEqual(
+        expect.objectContaining({'Accept-Language': 'hi'}),
+      );
     });
   });
 
