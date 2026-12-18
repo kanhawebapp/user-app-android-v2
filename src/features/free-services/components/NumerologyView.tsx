@@ -18,6 +18,8 @@ import InfoCard from './InfoCard';
 import ListStateView from './ListStateView';
 import {ParagraphBlockSkeleton} from './Skeletons';
 
+const NUMBERS_SECTION_KEY = 'numerology-numbers';
+
 export interface NumerologyViewProps {
   result: any;
   serviceTitle?: string;
@@ -48,7 +50,7 @@ const NumerologyView: React.FC<NumerologyViewProps> = ({
     favLord,
     favMantra,
     error,
-    reload,
+    retry,
   } = useNumerologyData(payload);
 
   const sections = useMemo<NumerologySection[]>(
@@ -77,7 +79,7 @@ const NumerologyView: React.FC<NumerologyViewProps> = ({
 
   const handleRetry = () => {
     if (payload) {
-      reload();
+      retry();
     }
   };
 
@@ -87,6 +89,9 @@ const NumerologyView: React.FC<NumerologyViewProps> = ({
     }
 
     let body: React.ReactNode;
+    const luckyItems = section.items.filter(
+      item => item.value !== null && item.value !== undefined,
+    );
 
     if (section.loading) {
       body = (
@@ -145,9 +150,9 @@ const NumerologyView: React.FC<NumerologyViewProps> = ({
         <View style={styles.cardBody}>
           {body}
 
-          {!section.loading && !section.error && section.items.length > 0 ? (
+          {!section.loading && !section.error && luckyItems.length > 0 ? (
             <View style={styles.luckyGrid}>
-              {section.items.map(item => (
+              {luckyItems.map(item => (
                 <View key={item.label} style={styles.luckyItem}>
                   <Text
                     variant="captionSmall"
@@ -161,9 +166,8 @@ const NumerologyView: React.FC<NumerologyViewProps> = ({
                   <Text
                     variant="bodySmall"
                     weight="semibold"
-                    style={{color: colors.text.primary}}
-                    numberOfLines={2}>
-                    {String(item.value ?? '—')}
+                    style={{color: colors.text.primary}}>
+                    {String(item.value)}
                   </Text>
                 </View>
               ))}
@@ -232,12 +236,76 @@ const NumerologyView: React.FC<NumerologyViewProps> = ({
     );
   };
 
+  const renderNumbersCard = (section: NumerologySection) => {
+    if (section.kind !== 'info') {
+      return null;
+    }
+    const numbers = section.items.filter(
+      item => item.value !== null && item.value !== undefined,
+    );
+
+    return (
+      <Card variant="elevated" style={styles.card}>
+        <View style={styles.cardHeader}>
+          <Icon
+            name={section.icon.name}
+            size={18}
+            color={colors.primary.main}
+            library={section.icon.library || 'MaterialIcons'}
+          />
+          <Text
+            variant="body"
+            weight="bold"
+            style={{color: colors.text.primary, flex: 1, marginLeft: 8}}>
+            {section.title}
+          </Text>
+        </View>
+
+        <View style={styles.numberGrid}>
+          {numbers.map(item => (
+            <View
+              key={item.label}
+              style={[
+                styles.numberTile,
+                {backgroundColor: colors.primary.light + '20'},
+              ]}>
+              <Text
+                variant="h4"
+                weight="bold"
+                align="center"
+                style={{color: colors.primary.main}}>
+                {String(item.value)}
+              </Text>
+              <Text
+                variant="captionSmall"
+                weight="semibold"
+                align="center"
+                style={{color: colors.text.secondary, marginTop: 4}}>
+                {item.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+    );
+  };
+
   const renderSection = ({item}: {item: NumerologySection}) => {
     if (item.kind === 'prediction') {
       return renderPredictionCard(item);
     }
     if (item.kind === 'report') {
       return renderReportCard(item);
+    }
+    if (
+      item.key === NUMBERS_SECTION_KEY &&
+      !item.loading &&
+      !item.error &&
+      item.items.some(
+        entry => entry.value !== null && entry.value !== undefined,
+      )
+    ) {
+      return renderNumbersCard(item);
     }
 
     return (
@@ -365,6 +433,17 @@ const styles = StyleSheet.create({
   luckyItem: {
     flex: 1,
     minWidth: '40%',
+  },
+  numberGrid: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  numberTile: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    alignItems: 'center',
   },
 });
 

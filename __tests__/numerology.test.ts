@@ -37,6 +37,8 @@ const filledResponses = (): NumerologyResponses => ({
     prediction_date: '2026-09-26',
   }),
   table: ok({
+    name: 'Ari',
+    date: '10-5-1990',
     destiny_number: 5,
     radical_number: 3,
     name_number: 8,
@@ -147,14 +149,36 @@ describe('resolveNumeroInput', () => {
     expect(resolveNumeroInput({}, null)).toBeNull();
     expect(resolveNumeroInput({}, {name: 'Ari'})).toBeNull();
   });
+
+  it('returns null when no name is available', () => {
+    expect(
+      resolveNumeroInput({name: '  ', payload: {day: 1, month: 1, year: 2000}}),
+    ).toBeNull();
+    expect(
+      resolveNumeroInput({}, {name: '', dateOfBirth: '1990-05-10'}),
+    ).toBeNull();
+  });
+
+  it('returns null when the date is out of range', () => {
+    expect(
+      resolveNumeroInput({name: 'Ari', payload: {day: 0, month: 5, year: 1990}}),
+    ).toBeNull();
+    expect(
+      resolveNumeroInput({
+        name: 'Ari',
+        payload: {day: 10, month: 13, year: 1990},
+      }),
+    ).toBeNull();
+  });
 });
 
 describe('buildNumerologySections', () => {
-  it('builds all ten sections in the expected order', () => {
+  it('builds all eleven sections in the expected order', () => {
     const sections = buildNumerologySections(filledResponses());
-    expect(sections).toHaveLength(10);
+    expect(sections).toHaveLength(11);
     expect(sections.map(s => [s.kind, s.key])).toEqual([
       ['prediction', 'numerology-prediction'],
+      ['info', 'numerology-details'],
       ['info', 'numerology-numbers'],
       ['info', 'numerology-evil-neutral'],
       ['info', 'numerology-favorites'],
@@ -175,6 +199,7 @@ describe('buildNumerologySections', () => {
     expect(prediction.items).toEqual([
       {label: 'Lucky Color', value: 'Blue'},
       {label: 'Lucky Number', value: '7'},
+      {label: 'Prediction Date', value: '2026-09-26'},
     ]);
     expect(prediction.loading).toBe(false);
     expect(prediction.error).toBeNull();
@@ -182,9 +207,16 @@ describe('buildNumerologySections', () => {
 
   it('maps the table fields into the info sections', () => {
     const sections = buildNumerologySections(filledResponses());
-    const numbers = sections[1];
-    const evilNeutral = sections[2];
-    const favorites = sections[3];
+    const details = sections[1];
+    const numbers = sections[2];
+    const evilNeutral = sections[3];
+    const favorites = sections[4];
+
+    expect(details.kind).toBe('info');
+    expect(details.items).toEqual([
+      {label: 'Name', value: 'Ari'},
+      {label: 'Date of Birth', value: '10-5-1990'},
+    ]);
 
     expect(numbers.kind).toBe('info');
     expect(numbers.items).toEqual([
@@ -200,7 +232,7 @@ describe('buildNumerologySections', () => {
     ]);
 
     expect(favorites.items).toContainEqual({
-      label: 'Favorite God',
+      label: 'Favourite God',
       value: 'Shiva',
     });
     expect(favorites.items).toContainEqual({
@@ -211,8 +243,33 @@ describe('buildNumerologySections', () => {
 
   it('uses the API title when present, otherwise the fallback label', () => {
     const sections = buildNumerologySections(filledResponses());
-    expect(sections[4].title).toBe('Number Says');
-    expect(sections[5].title).toBe('Fav Time');
+    expect(sections[5].title).toBe('Number Says');
+    expect(sections[6].title).toBe('Fav Time');
+  });
+
+  it('falls back to radical_num and hides blank values', () => {
+    const responses: NumerologyResponses = {
+      ...filledResponses(),
+      table: ok({radical_num: '6', fav_color: '  '}),
+      report: ok({title: ' ', description: '   '}),
+    };
+    const sections = buildNumerologySections(responses);
+    const numbers = sections[2];
+    const favorites = sections[4];
+
+    expect(numbers.items).toContainEqual({label: 'Radical Number', value: '6'});
+    expect(numbers.items).toContainEqual({
+      label: 'Destiny Number',
+      value: null,
+    });
+    expect(favorites.items).toContainEqual({
+      label: 'Favourite Color',
+      value: null,
+    });
+    expect(sections[5].title).toBe('What the Number Says About You');
+    expect(sections[5].kind === 'report' && sections[5].description).toBe(
+      null,
+    );
   });
 
   it('passes loading/error through from each API result', () => {

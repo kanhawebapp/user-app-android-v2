@@ -24,6 +24,7 @@ jest.mock('../src/services/api/astrologyApi/astrology.api', () => ({
   getNumeroFastsReport: jest.fn(),
   getNumeroFavLord: jest.fn(),
   getNumeroFavMantra: jest.fn(),
+  resolveAstrologyLanguage: jest.fn(() => 'en'),
 }));
 
 const mocked = {
@@ -190,5 +191,44 @@ describe('useNumerologyData', () => {
 
     expect(mocked.getNumeroPredictionDaily).toHaveBeenCalledTimes(1);
     expect(getResult2()?.prediction.data).toEqual({prediction: 'Good day'});
+  });
+
+  it('retry re-requests only the failed endpoint', async () => {
+    mocked.getNumeroReport.mockRejectedValueOnce(new Error('Report failed'));
+
+    const getResult = renderHook(PAYLOAD);
+
+    await act(async () => {
+      await flushPromises();
+    });
+
+    expect(getResult()?.report.error?.message).toBe('Report failed');
+
+    await act(async () => {
+      getResult()?.retry();
+      await flushPromises();
+    });
+
+    expect(mocked.getNumeroReport).toHaveBeenCalledTimes(2);
+    expect(getResult()?.report.data).toEqual({
+      title: 'Report',
+      description: 'Desc',
+    });
+    expect(getResult()?.report.error).toBeNull();
+    expect(mocked.getNumeroPredictionDaily).toHaveBeenCalledTimes(1);
+    expect(mocked.getNumeroTable).toHaveBeenCalledTimes(1);
+    expect(mocked.getNumeroFavMantra).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a retry while a request round is still in flight', async () => {
+    const getResult = renderHook(PAYLOAD);
+
+    await act(async () => {
+      getResult()?.reload();
+      getResult()?.retry();
+      await flushPromises();
+    });
+
+    expect(mocked.getNumeroPredictionDaily).toHaveBeenCalledTimes(1);
   });
 });

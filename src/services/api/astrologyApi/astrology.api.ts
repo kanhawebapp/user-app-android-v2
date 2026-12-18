@@ -67,17 +67,14 @@ const getAuthorizationHeader = () => {
   return `Basic ${encodedCredentials}`;
 };
 
-/**
- * All numerlogy endpoints are always requested in English, mirroring the
- * match-making endpoints that also force `Accept-Language: en`.
- */
-const NUMERO_HEADERS = {'Accept-Language': 'en'};
+/** The daily numerology prediction is documented as English-only. */
+const NUMERO_DAILY_HEADERS = {'Accept-Language': 'en'};
 
-/** Numerology-specific wrapper that forces the English Accept-Language header. */
+/** Numerology wrapper that sends the app language as Accept-Language. */
 const requestNumero = <T>(
   endpoint: string,
   payload: NumeroRequestPayload,
-): Promise<T> => requestAstrology<T>(endpoint, payload, NUMERO_HEADERS);
+): Promise<T> => requestAstrology<T>(endpoint, payload, getSadhesatiHeaders());
 
 const buildFormBody = (payload: Record<string, unknown>) => {
   const params = new URLSearchParams();
@@ -829,9 +826,10 @@ export const getMatchAshtakootPoints = async (
 export const getNumeroPredictionDaily = async (
   payload: NumeroRequestPayload,
 ): Promise<NumeroPredictionResponse> => {
-  return requestNumero<NumeroPredictionResponse>(
+  return requestAstrology<NumeroPredictionResponse>(
     '/v1/numero_prediction/daily',
     payload,
+    NUMERO_DAILY_HEADERS,
   );
 };
 

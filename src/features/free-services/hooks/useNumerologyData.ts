@@ -15,10 +15,11 @@
  * failing endpoint does not prevent the other seven cards from rendering. Each
  * result lives in its own {@link AsyncResult} so the UI can show a per-card
  * loading / error / missing-data state. Successful responses are cached keyed by
- * endpoint + payload, so revisiting the screen never repeats a request.
+ * endpoint + payload (+ language for the localised endpoints), so revisiting the
+ * screen never repeats a request and `retry` only re-requests failed endpoints.
  */
 
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 
 import {
   getNumeroFastsReport,
@@ -29,6 +30,7 @@ import {
   getNumeroPredictionDaily,
   getNumeroReport,
   getNumeroTable,
+  resolveAstrologyLanguage,
 } from '../../../services/api/astrologyApi/astrology.api';
 import type {
   NumeroPredictionResponse,
@@ -36,6 +38,7 @@ import type {
   NumeroTableResponse,
   NumeroTitleDescriptionResponse,
 } from '../../../services/api/astrologyApi/astrology.types';
+import {useAppStore} from '../../../stores/app.store';
 import {
   buildKundliCacheKey,
   fetchWithCache,
@@ -59,6 +62,8 @@ export interface UseNumerologyDataReturn {
   error: any;
   /** Re-fetch all eight endpoints, bypassing the cache. */
   reload: () => void;
+  /** Re-request only the endpoints that have not succeeded yet. */
+  retry: () => void;
 }
 
 const empty = <T>(): AsyncResult<T> => ({
@@ -67,8 +72,10 @@ const empty = <T>(): AsyncResult<T> => ({
   loading: true,
 });
 
+const DAILY_ENDPOINT = 'numero_prediction/daily';
+
 const ENDPOINTS = [
-  'numero_prediction/daily',
+  DAILY_ENDPOINT,
   'numero_table',
   'numero_report',
   'numero_fav_time',
@@ -78,17 +85,32 @@ const ENDPOINTS = [
   'numero_fav_mantra',
 ] as const;
 
-/** Hydrates hook state synchronously from the response cache (if present). */
-const hydrate = <T>(endpoint: string, payload: NumeroRequestPayload | null) =>
-  payload
-    ? getCachedResponse<T>(buildKundliCacheKey(endpoint, payload)) ?? null
-    : null;
+type NumeroEndpoint = (typeof ENDPOINTS)[number];
 
+/**
+ * Cache key for an endpoint. The daily prediction is always English, every
+ * other endpoint is requested in the app language, so the language is part of
+ * their key and a language switch never serves a stale translation.
+ */
+const cacheKeyFor = (
+  endpoint: NumeroEndpoint,
+  payload: NumeroRequestPayload,
+): string =>
+  endpoint === DAILY_ENDPOINT
+    ? buildKundliCacheKey(endpoint, payload)
+    : buildKundliCacheKey(endpoint, {
+        ...payload,
+        lang: resolveAstrologyLanguage(useAppStore.getState().language),
+      });
+
+/** Hydrates hook state synchronously from the response cache (if present). */
 const hydrateSettled = <T>(
-  endpoint: string,
+  endpoint: NumeroEndpoint,
   payload: NumeroRequestPayload | null,
 ): AsyncResult<T> => {
-  const cached = hydrate<T>(endpoint, payload);
+  const cached = payload
+    ? getCachedResponse<T>(cacheKeyFor(endpoint, payload))
+    : null;
   return cached ? {data: cached, error: null, loading: false} : empty();
 };
 
@@ -97,12 +119,7 @@ export const useNumerologyData = (
 ): UseNumerologyDataReturn => {
   const [prediction, setPrediction] = useState<
     AsyncResult<NumeroPredictionResponse>
-  >(() =>
-    hydrateSettled<NumeroPredictionResponse>(
-      'numero_prediction/daily',
-      payload,
-    ),
-  );
+  >(() => hydrateSettled<NumeroPredictionResponse>(DAILY_ENDPOINT, payload));
   const [table, setTable] = useState<AsyncResult<NumeroTableResponse>>(() =>
     hydrateSettled<NumeroTableResponse>('numero_table', payload),
   );
@@ -148,6 +165,18 @@ export const useNumerologyData = (
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<any>(null);
 
+  // A fetch round in progress; further calls are ignored until it settles so a
+  // re-render or a double-tapped Retry cannot fire duplicate requests.
+  const inFlightRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const fetchData = useCallback(
     async (force = false) => {
       if (!payload) {
@@ -164,61 +193,96 @@ export const useNumerologyData = (
         return;
       }
 
+      if (inFlightRef.current) {
+        return;
+      }
+      inFlightRef.current = true;
+
+      const guard =
+        <T>(apply: (result: AsyncResult<T>) => void) =>
+        (result: AsyncResult<T>) => {
+          if (mountedRef.current) {
+            apply(result);
+          }
+        };
+
+      const jobs: {
+        endpoint: NumeroEndpoint;
+        request: () => Promise<unknown>;
+        apply: (result: AsyncResult<any>) => void;
+      }[] = [
+        {
+          endpoint: DAILY_ENDPOINT,
+          request: () => getNumeroPredictionDaily(payload),
+          apply: setPrediction,
+        },
+        {
+          endpoint: 'numero_table',
+          request: () => getNumeroTable(payload),
+          apply: setTable,
+        },
+        {
+          endpoint: 'numero_report',
+          request: () => getNumeroReport(payload),
+          apply: setReport,
+        },
+        {
+          endpoint: 'numero_fav_time',
+          request: () => getNumeroFavTime(payload),
+          apply: setFavTime,
+        },
+        {
+          endpoint: 'numero_place_vastu',
+          request: () => getNumeroPlaceVastu(payload),
+          apply: setPlaceVastu,
+        },
+        {
+          endpoint: 'numero_fasts_report',
+          request: () => getNumeroFastsReport(payload),
+          apply: setFastsReport,
+        },
+        {
+          endpoint: 'numero_fav_lord',
+          request: () => getNumeroFavLord(payload),
+          apply: setFavLord,
+        },
+        {
+          endpoint: 'numero_fav_mantra',
+          request: () => getNumeroFavMantra(payload),
+          apply: setFavMantra,
+        },
+      ];
+
       setLoading(true);
       setError(null);
 
-      await Promise.all([
-        fetchWithCache({
-          key: buildKundliCacheKey('numero_prediction/daily', payload),
-          request: () => getNumeroPredictionDaily(payload),
-          apply: setPrediction,
-          bypassCache: force,
-        }),
-        fetchWithCache({
-          key: buildKundliCacheKey('numero_table', payload),
-          request: () => getNumeroTable(payload),
-          apply: setTable,
-          bypassCache: force,
-        }),
-        fetchWithCache({
-          key: buildKundliCacheKey('numero_report', payload),
-          request: () => getNumeroReport(payload),
-          apply: setReport,
-          bypassCache: force,
-        }),
-        fetchWithCache({
-          key: buildKundliCacheKey('numero_fav_time', payload),
-          request: () => getNumeroFavTime(payload),
-          apply: setFavTime,
-          bypassCache: force,
-        }),
-        fetchWithCache({
-          key: buildKundliCacheKey('numero_place_vastu', payload),
-          request: () => getNumeroPlaceVastu(payload),
-          apply: setPlaceVastu,
-          bypassCache: force,
-        }),
-        fetchWithCache({
-          key: buildKundliCacheKey('numero_fasts_report', payload),
-          request: () => getNumeroFastsReport(payload),
-          apply: setFastsReport,
-          bypassCache: force,
-        }),
-        fetchWithCache({
-          key: buildKundliCacheKey('numero_fav_lord', payload),
-          request: () => getNumeroFavLord(payload),
-          apply: setFavLord,
-          bypassCache: force,
-        }),
-        fetchWithCache({
-          key: buildKundliCacheKey('numero_fav_mantra', payload),
-          request: () => getNumeroFavMantra(payload),
-          apply: setFavMantra,
-          bypassCache: force,
-        }),
-      ]);
+      // Endpoints about to hit the network show their own loading state
+      // (e.g. a failed card switches from its error to a skeleton on retry).
+      if (!force) {
+        jobs.forEach(job => {
+          if (!hasCachedResponse(cacheKeyFor(job.endpoint, payload))) {
+            job.apply(empty());
+          }
+        });
+      }
 
-      setLoading(false);
+      try {
+        await Promise.all(
+          jobs.map(job =>
+            fetchWithCache({
+              key: cacheKeyFor(job.endpoint, payload),
+              request: job.request,
+              apply: guard(job.apply),
+              bypassCache: force,
+            }),
+          ),
+        );
+      } finally {
+        inFlightRef.current = false;
+        if (mountedRef.current) {
+          setLoading(false);
+        }
+      }
     },
     [payload],
   );
@@ -232,12 +296,15 @@ export const useNumerologyData = (
     // Every endpoint already cached: hydrate once in the state initialisers and
     // skip the request entirely (no duplicate API call when revisiting).
     const allCached = ENDPOINTS.every(endpoint =>
-      hasCachedResponse(buildKundliCacheKey(endpoint, payload)),
+      hasCachedResponse(cacheKeyFor(endpoint, payload)),
     );
     if (!allCached) {
       fetchData();
     }
   }, [fetchData, payload]);
+
+  const reload = useCallback(() => fetchData(true), [fetchData]);
+  const retry = useCallback(() => fetchData(false), [fetchData]);
 
   return {
     prediction,
@@ -250,6 +317,7 @@ export const useNumerologyData = (
     favMantra,
     loading,
     error,
-    reload: () => fetchData(true),
+    reload,
+    retry,
   };
 };

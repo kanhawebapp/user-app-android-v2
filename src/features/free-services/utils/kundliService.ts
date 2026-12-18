@@ -287,7 +287,8 @@ export const buildNumeroPayload = (
  * Extracts the user's name + day/month/year from the Kundli result, falling
  * back to the authenticated user's stored profile (user.name + dateOfBirth)
  * when the result does not carry them. Returns null when nothing usable was
- * found so the hook/view can render a "missing data" state.
+ * found (no name, or no valid day/month/year) so the hook/view can render a
+ * "missing data" state instead of sending an invalid request.
  */
 export const resolveNumeroInput = (
   result: any,
@@ -295,21 +296,36 @@ export const resolveNumeroInput = (
 ): NumeroRequestPayload | null => {
   // Name: prefer the Kundli result's name, falling back to the authenticated
   // user's stored profile name when it is absent/blank.
-  const name = (result?.name as string | undefined) || user?.name || '';
-  const payload = result?.payload;
-
-  if (payload?.day != null && payload?.month != null && payload?.year != null) {
-    return buildNumeroPayload(payload, name);
+  const name =
+    (result?.name as string | undefined)?.trim() || user?.name?.trim() || '';
+  if (!name) {
+    return null;
   }
 
-  if (user?.dateOfBirth) {
+  const payload = result?.payload;
+  let built: NumeroRequestPayload | null = null;
+
+  if (payload?.day != null && payload?.month != null && payload?.year != null) {
+    built = buildNumeroPayload(payload, name);
+  } else if (user?.dateOfBirth) {
     const parsed = parseISODateParts(user.dateOfBirth);
     if (parsed) {
-      return buildNumeroPayload(parsed, name);
+      built = buildNumeroPayload(parsed, name);
     }
   }
 
-  return null;
+  if (
+    !built ||
+    built.day < 1 ||
+    built.day > 31 ||
+    built.month < 1 ||
+    built.month > 12 ||
+    built.year < 1
+  ) {
+    return null;
+  }
+
+  return built;
 };
 
 /**

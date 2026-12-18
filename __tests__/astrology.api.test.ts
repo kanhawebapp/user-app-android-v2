@@ -23,6 +23,14 @@ import {
   getMatchManglikReport,
   getMatchObstructions,
   getNextNakshatraPrediction,
+  getNumeroFastsReport,
+  getNumeroFavLord,
+  getNumeroFavMantra,
+  getNumeroFavTime,
+  getNumeroPlaceVastu,
+  getNumeroPredictionDaily,
+  getNumeroReport,
+  getNumeroTable,
   getPlanets,
   getPreviousNakshatraPrediction,
   normalizeHoroscopeChartResponse,
@@ -441,6 +449,55 @@ describe('Daily Nakshatra prediction endpoints', () => {
       'tzone=5.5',
       'year=1990',
     ]);
+  });
+});
+
+describe('Numerology endpoints', () => {
+  const NUMERO_PAYLOAD = {name: 'Ari', day: 10, month: 5, year: 1990};
+
+  const getRequestMock = () => {
+    const client = mockCreate.mock.results[0]?.value;
+    return (client as {request: jest.Mock}).request;
+  };
+
+  beforeEach(() => {
+    getRequestMock().mockReset();
+  });
+
+  it('keeps the daily prediction in English and localises the other seven', async () => {
+    getRequestMock().mockResolvedValue({data: {}});
+    useAppStore.setState({language: 'mr'});
+
+    try {
+      await getNumeroPredictionDaily(NUMERO_PAYLOAD);
+      await getNumeroTable(NUMERO_PAYLOAD);
+      await getNumeroReport(NUMERO_PAYLOAD);
+      await getNumeroFavTime(NUMERO_PAYLOAD);
+      await getNumeroPlaceVastu(NUMERO_PAYLOAD);
+      await getNumeroFastsReport(NUMERO_PAYLOAD);
+      await getNumeroFavLord(NUMERO_PAYLOAD);
+      await getNumeroFavMantra(NUMERO_PAYLOAD);
+    } finally {
+      useAppStore.setState({language: 'en'});
+    }
+
+    const calls = getRequestMock().mock.calls.map(([config]) => [
+      config.url,
+      config.headers['Accept-Language'],
+    ]);
+    expect(calls).toEqual([
+      ['/v1/numero_prediction/daily', 'en'],
+      ['/v1/numero_table', 'ma'],
+      ['/v1/numero_report', 'ma'],
+      ['/v1/numero_fav_time', 'ma'],
+      ['/v1/numero_place_vastu', 'ma'],
+      ['/v1/numero_fasts_report', 'ma'],
+      ['/v1/numero_fav_lord', 'ma'],
+      ['/v1/numero_fav_mantra', 'ma'],
+    ]);
+    getRequestMock().mock.calls.forEach(([config]) => {
+      expect(config.data).toBe('name=Ari&day=10&month=5&year=1990');
+    });
   });
 });
 

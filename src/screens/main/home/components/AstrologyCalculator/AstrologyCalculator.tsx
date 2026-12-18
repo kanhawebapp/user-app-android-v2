@@ -22,7 +22,7 @@ import {
 } from '../../../../../features/free-services/utils/suggestionCalculator';
 
 type CalculatorCard = {
-  id: SuggestionCalculatorKind | 'nakshatra';
+  id: SuggestionCalculatorKind | 'nakshatra' | 'numerology';
   title: string;
   subtitle: string;
   image: ImageSourcePropType;
@@ -89,19 +89,42 @@ const CALCULATORS: CalculatorCard[] = [
   },
   {
     id: 'manglik',
-    title: 'Manglik Dosha',
+    title: 'Manglik Calculator',
     subtitle: 'Indian Astrology / Manglik Dosha',
     image: images.Mangal,
   },
   {
     id: 'nakshatra',
-    title: 'Daily Nakshatra Prediction',
+    title: 'Nakshatra Calculator',
     subtitle: 'Previous day, today & next day predictions',
     image: images.Nakshatra,
   },
+  {
+    id: 'numerology',
+    title: 'Numerology Calculator',
+    subtitle: 'Your numbers, lucky colors & remedies',
+    image: images.Numero,
+  },
 ];
 
-const NAKSHATRA_SUBMIT_LABEL = 'GET NAKSHATRA PREDICTION';
+const NAKSHATRA_SUBMIT_LABEL = 'GET NAKSHATRA REPORT';
+const NUMEROLOGY_SUBMIT_LABEL = 'GET NUMEROLOGY REPORT';
+
+/** Calculators that open their own screen instead of SuggestionCalculator. */
+const DEDICATED_ROUTES: Partial<Record<CalculatorCard['id'], string>> = {
+  nakshatra: 'NakshatraPrediction',
+  numerology: 'Numerology',
+};
+
+const getSubmitLabel = (id: CalculatorCard['id']): string => {
+  if (id === 'nakshatra') {
+    return NAKSHATRA_SUBMIT_LABEL;
+  }
+  if (id === 'numerology') {
+    return NUMEROLOGY_SUBMIT_LABEL;
+  }
+  return getSuggestionSubmitLabel(id);
+};
 
 export interface AstrologyCalculatorProps {
   style?: any;
@@ -186,8 +209,9 @@ const AstrologyCalculator: React.FC<AstrologyCalculatorProps> = ({style}) => {
       const kind = current.id;
       const title = current.title;
       setSelected(null);
-      if (kind === 'nakshatra') {
-        navigation.navigate('NakshatraPrediction', {
+      const dedicatedRoute = DEDICATED_ROUTES[kind];
+      if (dedicatedRoute) {
+        navigation.navigate(dedicatedRoute, {
           result,
           serviceTitle: title,
         });
@@ -259,11 +283,7 @@ const AstrologyCalculator: React.FC<AstrologyCalculatorProps> = ({style}) => {
           serviceTitle={selected.title}
           formTitle={SUGGESTION_FORM_TITLE}
           formDescription={SUGGESTION_FORM_DESCRIPTION}
-          submitLabel={
-            selected.id === 'nakshatra'
-              ? NAKSHATRA_SUBMIT_LABEL
-              : getSuggestionSubmitLabel(selected.id)
-          }
+          submitLabel={getSubmitLabel(selected.id)}
           showGender={false}
           onClose={handleClose}
           onSuccess={handleSuccess}

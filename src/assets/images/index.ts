@@ -35,6 +35,7 @@ const images = {
   Sadesati: require('./sadesati.png'),
   Mangal: require('./mangal.png'),
   Nakshatra: require('./nakshatra.png'),
+  Numero: require('./numero.png'),
 };
 
 // const bottomImg ={
