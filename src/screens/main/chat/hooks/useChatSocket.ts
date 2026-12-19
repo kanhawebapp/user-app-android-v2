@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { socketService } from '../../../../services/socket/socket.service';
 import { SOCKET_EVENTS } from '../../../../services/socket/socket.events';
 import { ChatMessage } from '../types';
+import { parseMessageTime } from '../utils/chatMessageSync';
 
 interface UseChatSocketProps {
   roomId: string;
@@ -11,6 +12,7 @@ interface UseChatSocketProps {
   onChatCompleted: () => void;
   onRechargeSuccess: (time: number) => void;
   onRechargeFail: () => void;
+  onReconnected?: () => void;
 }
 
 export const useChatSocket = ({
@@ -21,11 +23,18 @@ export const useChatSocket = ({
   onChatCompleted,
   onRechargeSuccess,
   onRechargeFail,
+  onReconnected,
 }: UseChatSocketProps) => {
   const socket = socketService.getSocket();
   const joinedRef = useRef(false);
 
-  // Join chat room effect
+  const onReconnectedRef = useRef(onReconnected);
+  useEffect(() => {
+    onReconnectedRef.current = onReconnected;
+  }, [onReconnected]);
+
+  // Join chat room effect. A reconnected socket has a new server-side id and
+  // is no longer in the room, so join again on every `connect`.
   useEffect(() => {
     if (!roomId || !socket || joinedRef.current) {
       return;
@@ -38,15 +47,28 @@ export const useChatSocket = ({
     }
 
     joinedRef.current = true;
-    console.log('[ChatScreen] Joining chat room with roomId:', roomId);
 
-    (socket as any).emit(SOCKET_EVENTS.JOIN_CHAT, {
-      room_id: roomIdStr,
-      username: 'customer',
-      joinpersonid: userId || 'unknown',
-    });
+    const joinRoom = () => {
+      console.log('[ChatScreen] Joining chat room with roomId:', roomId);
+      (socket as any).emit(SOCKET_EVENTS.JOIN_CHAT, {
+        room_id: roomIdStr,
+        username: 'customer',
+        joinpersonid: userId || 'unknown',
+      });
+    };
+
+    const handleConnect = () => {
+      joinRoom();
+      onReconnectedRef.current?.();
+    };
+
+    if (socket.connected) {
+      joinRoom();
+    }
+    (socket as any).on(SOCKET_EVENTS.CONNECT, handleConnect);
 
     return () => {
+      (socket as any).off(SOCKET_EVENTS.CONNECT, handleConnect);
       joinedRef.current = false;
     };
   }, [socket, roomId, userId]);
@@ -134,39 +156,6 @@ export const useChatSocket = ({
         return;
       }
 
-      const parseTime = (timeStr: string) => {
-        if (!timeStr) {
-          return new Date();
-        }
-
-        if (timeStr.includes('T')) {
-          return new Date(timeStr);
-        }
-
-        const now = new Date();
-        const [time, modifier] = timeStr.split(' ');
-
-        if (!time || !modifier) {
-          return new Date();
-        }
-
-        let [hours, minutes, seconds] = time.split(':').map(Number);
-
-        if (modifier === 'PM' && hours !== 12) {
-          hours += 12;
-        }
-        if (modifier === 'AM' && hours === 12) {
-          hours = 0;
-        }
-
-        const parsed = new Date(now);
-        parsed.setHours(hours || 0);
-        parsed.setMinutes(minutes || 0);
-        parsed.setSeconds(seconds || 0);
-
-        return parsed;
-      };
-
       // const message: ChatMessage = {
       //   id: messageId,
       //   text: messageText,
@@ -182,7 +171,7 @@ export const useChatSocket = ({
         text: data?.message || '',
         image: data?.image || null, //  ADD THIS
         sender: data?.sender === 'user' ? 'user' : 'astrologer',
-        timestamp: parseTime(data?.time || data?.timestamp),
+        timestamp: parseMessageTime(data?.time || data?.timestamp),
         read: data?.sender === 'astrologer',
         isLiked: false,
         status: 'delivered',
@@ -211,15 +200,8 @@ export const useChatSocket = ({
       }
     };
 
-    socket.off(SOCKET_EVENTS.RECEIVE_MESSAGE);
-    socket.off(SOCKET_EVENTS.TYPING_STATUS);
-    (socket as any).off('receive_message');
-    (socket as any).off('typing');
-
     (socket as any).on(SOCKET_EVENTS.RECEIVE_MESSAGE, handleReceiveMessage);
-    (socket as any).on('receive_message', handleReceiveMessage);
     (socket as any).on(SOCKET_EVENTS.TYPING_STATUS, handleTyping);
-    (socket as any).on('typing', handleTyping);
 
     return () => {
       socket.off(SOCKET_EVENTS.RECEIVE_MESSAGE, handleReceiveMessage);

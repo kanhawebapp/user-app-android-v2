@@ -58,7 +58,10 @@
 
 import {graphqlRequest} from '../graphql.client';
 
-import {GetChatMessagesResponse} from './chat-messages.types';
+import {
+  GetChatMessagesResponse,
+  GetChatRoomMessagesResponse,
+} from './chat-messages.types';
 
 const GET_CHAT_MESSAGES_BY_SESSION_ID = `
 query GetChatMessagesBySessionId($sessionId: String!) {
@@ -105,4 +108,29 @@ export const getChatMessagesBySessionId = async (sessionId: string) => {
 
     throw error;
   }
+};
+
+const GET_CHAT_MESSAGES = `
+query GetChatMessages($roomId: String!) {
+  getChatMessages(roomId: $roomId) {
+    msg_id
+    sender
+    message
+    image
+    replyTo
+    time
+  }
+}
+`;
+
+export const getChatMessagesByRoomId = async (roomId: string) => {
+  const response = await graphqlRequest<GetChatRoomMessagesResponse>(
+    'GetChatMessages',
+    GET_CHAT_MESSAGES,
+    {
+      roomId,
+    },
+  );
+
+  return response.getChatMessages ?? [];
 };

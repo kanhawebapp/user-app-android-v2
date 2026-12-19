@@ -42,6 +42,7 @@ import { ChatScreenProps, ChatMessage } from './types';
 import {
   useChatSocket,
   useChatMessages,
+  useChatHistorySync,
   useChatTimer,
   useRechargeTrigger,
   useRatingModalController,
@@ -129,6 +130,7 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
     isTyping,
     setIsTyping,
     addMessage,
+    mergeHistory,
     sendMessage,
     handleInputChange,
     handleReplyPress,
@@ -139,6 +141,13 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
     astrologerId: chatRoom?.astrologerId,
     astrologerName,
     chatStatus,
+  });
+
+  // Missed-message recovery (mount, app foreground, socket reconnect)
+  const { refreshHistory } = useChatHistorySync({
+    roomId,
+    socket,
+    onHistory: mergeHistory,
   });
 
   // Chat flow actions
@@ -256,6 +265,7 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
     onRechargeFail: () => {
       setRechargeModal(false);
     },
+    onReconnected: refreshHistory,
   });
 
   // Trigger AUTO_DISCONNECT when the chat time duration/timer expires.

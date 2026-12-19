@@ -1,5 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { ChatMessage, ReplyToData } from '../types';
+import { ChatRoomMessage } from '../../../../services/api/chatMessage/chat-messages.types';
+import {
+  mapRoomMessageToChatMessage,
+  mergeHistoryMessages,
+} from '../utils/chatMessageSync';
 
 interface UseChatMessagesProps {
   socket: any;
@@ -50,6 +55,19 @@ export const useChatMessages = ({
       }
       return [...prev, message];
     });
+  }, []);
+
+  // Merge server history (getChatMessages) into the live list.
+  const mergeHistory = useCallback((history: ChatRoomMessage[]) => {
+    const mapped = history
+      .map(mapRoomMessageToChatMessage)
+      .filter((msg): msg is ChatMessage => msg !== null);
+
+    if (mapped.length === 0) {
+      return;
+    }
+
+    setMessages(prev => mergeHistoryMessages(prev, mapped));
   }, []);
 
   // console.log('room iddd=-=-==-=-=-=-====', roomId);
@@ -222,6 +240,7 @@ export const useChatMessages = ({
     isTyping,
     setIsTyping,
     addMessage,
+    mergeHistory,
     clearMessages,
     sendMessage,
     handleInputChange,

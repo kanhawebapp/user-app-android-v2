@@ -43,3 +43,16 @@ export interface ChatMessage {
 export interface GetChatMessagesResponse {
   getChatMessagesBySessionId: ChatMessage[];
 }
+
+export interface ChatRoomMessage {
+  msg_id: string;
+  sender: string;
+  message?: string | null;
+  image?: string | null;
+  replyTo?: unknown;
+  time?: string | null;
+}
+
+export interface GetChatRoomMessagesResponse {
+  getChatMessages: ChatRoomMessage[] | null;
+}

@@ -82,6 +82,7 @@ class SocketService {
   private connecting: boolean = false;
   private listenersRegistered: boolean = false;
   private chatAcceptedHandled: boolean = false;
+  private globalHandlers: Array<[string, (...args: any[]) => void]> = [];
 
   setSocket(socket: Socket<ServerToClientEvents, ClientToServerEvents>) {
     this.socket = socket;
@@ -252,20 +253,17 @@ class SocketService {
 
     console.log('[SocketService] Registering global listeners...');
 
-    const eventsToOff = [
-      SOCKET_EVENTS.QUEUE_POSITION,
-      SOCKET_EVENTS.QUEUE_UPDATE,
-      SOCKET_EVENTS.CHAT_ACCEPTED,
-      SOCKET_EVENTS.CHAT_REJECTED,
-      SOCKET_EVENTS.RECEIVE_MESSAGE,
-      SOCKET_EVENTS.TYPING_STATUS,
-      SOCKET_EVENTS.LEAVE_CHAT_EVENT,
-      SOCKET_EVENTS.CHAT_COMPLETED_EVENT,
-      SOCKET_EVENTS.USER_DISCONNECTED,
-      SOCKET_EVENTS.ERROR,
-    ];
-    eventsToOff.forEach(event => socket.off(event));
-    // CHAT_ACCEPTED already === 'chatAcceptedByAstrologer'; no second off needed.
+    // Remove only this service's previous handlers. Screen-level listeners
+    // (e.g. ChatScreen receive_message) on the same socket must survive a
+    // reconnect, which re-runs this method.
+    this.globalHandlers.forEach(([event, handler]) =>
+      (socket as any).off(event, handler),
+    );
+    this.globalHandlers = [];
+    const on = (event: string, handler: (...args: any[]) => void) => {
+      (socket as any).on(event, handler);
+      this.globalHandlers.push([event, handler]);
+    };
 
     const store = useChatStore.getState();
 
@@ -330,7 +328,7 @@ class SocketService {
       return null;
     };
 
-    (socket as any).on(SOCKET_EVENTS.QUEUE_POSITION, (data: RawQueueData) => {
+    on(SOCKET_EVENTS.QUEUE_POSITION, (data: RawQueueData) => {
       if (!data) {
         console.warn('[SocketService] Empty queue_position data');
         return;
@@ -386,7 +384,7 @@ console.log('[SocketService] queue_position event received:', data);
       }
     });
 
-    (socket as any).on(SOCKET_EVENTS.QUEUE_UPDATE, (data: RawQueueData) => {
+    on(SOCKET_EVENTS.QUEUE_UPDATE, (data: RawQueueData) => {
       if (!data) {
         return;
       }
@@ -434,14 +432,14 @@ console.log('[SocketService] queue_position event received:', data);
     // SOCKET_EVENTS.CHAT_ACCEPTED === 'chatAcceptedByAstrologer'.
     // Register exactly once — a second .on for the same name double-fires
     // handleChatAccepted and produces false "duplicate acceptance" warnings.
-    (socket as any).on(
+    on(
       SOCKET_EVENTS.CHAT_ACCEPTED,
       (data: RawChatAcceptedData) => {
         this.handleChatAccepted(data, false);
       },
     );
 
-    (socket as any).on(
+    on(
       SOCKET_EVENTS.CHAT_REJECTED,
       (data: {
         roomId?: string;
@@ -470,7 +468,7 @@ console.log('[SocketService] queue_position event received:', data);
       },
     );
 
-    (socket as any).on(
+    on(
       SOCKET_EVENTS.RECEIVE_MESSAGE,
       (data: RawMessageData) => {
         if (!data) {
@@ -513,7 +511,7 @@ console.log('[SocketService] queue_position event received:', data);
       },
     );
 
-    (socket as any).on(
+    on(
       SOCKET_EVENTS.TYPING_STATUS,
       (data: {
         roomId?: string;
@@ -534,7 +532,7 @@ console.log('[SocketService] queue_position event received:', data);
       },
     );
 
-    (socket as any).on(
+    on(
       SOCKET_EVENTS.LEAVE_CHAT_EVENT,
       (data: {
         roomId?: string;
@@ -570,7 +568,7 @@ console.log('[SocketService] queue_position event received:', data);
       },
     );
 
-    (socket as any).on(
+    on(
       SOCKET_EVENTS.CHAT_COMPLETED_EVENT,
       (data: {
         roomId?: string;
@@ -605,7 +603,7 @@ console.log('[SocketService] queue_position event received:', data);
       },
     );
 
-    (socket as any).on(
+    on(
       SOCKET_EVENTS.USER_DISCONNECTED,
       (data: {
         roomId?: string;
@@ -626,7 +624,7 @@ console.log('[SocketService] queue_position event received:', data);
       },
     );
 
-    (socket as any).on(
+    on(
       SOCKET_EVENTS.ERROR,
       (data: { message?: string; code?: string }) => {
         console.log('[SocketService] Error event:', data);
