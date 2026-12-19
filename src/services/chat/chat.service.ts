@@ -139,7 +139,12 @@ export const sendChatRequest = async (
         (intakeResponse as {error?: string})?.error ||
         'Failed to create intake';
       console.log('[ChatService] Intake failed:', errorMessage);
-      useChatStore.getState().setChatStatus('idle');
+      if (
+        input.consultationType !== 'call' &&
+        !useChatStore.getState().queueTimerRef
+      ) {
+        useChatStore.getState().setChatStatus('idle');
+      }
       return {
         success: false,
         error: errorMessage,
@@ -358,8 +363,13 @@ export const sendChatRequest = async (
       'Failed to send chat request';
     console.log('[ChatService] ERROR:', errorMessage);
     console.log('[ChatService] Intake failed:', errorMessage);
-    useChatStore.getState().setChatStatus('idle');
-    useCallStore.getState().reset();
+    if (input?.consultationType === 'call') {
+      if (!useCallStore.getState().queueTimerRef) {
+        useCallStore.getState().reset();
+      }
+    } else if (!useChatStore.getState().queueTimerRef) {
+      useChatStore.getState().setChatStatus('idle');
+    }
     AnalyticsService.logConsultationRequestFailed(
       input?.consultationType === 'call' ? 'call' : 'chat',
       errorMessage,

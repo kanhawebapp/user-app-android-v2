@@ -380,8 +380,6 @@ console.log('[SocketService] queue_position event received:', data);
       if (waitTime > 0) {
         storeState.startTimer(waitTime);
       } else if (position === 0 && waitTime === 0) {
-        storeState.stopTimer();
-        storeState.clearQueue();
         storeState.startInitialQueueTimer(
           storeState.roomId ?? normalizeRoomId(data),
         );

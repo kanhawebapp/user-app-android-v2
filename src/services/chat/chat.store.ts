@@ -449,6 +449,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   reset: () => {
     get().stopChatTimer();
+    get().stopTimer();
     set(initialState);
   },
 }));

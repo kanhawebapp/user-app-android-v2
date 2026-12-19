@@ -627,6 +627,7 @@ const AnimatedAppContent: React.FC<AnimatedAppContentProps> = ({
           <Suspense fallback={<LoadingFallback />}>
             <AstrologerListScreen onBack={() => setShowAstrologerList(false)} />
           </Suspense>
+          <QueueBubble />
         </NavigationContainer>
       );
     }

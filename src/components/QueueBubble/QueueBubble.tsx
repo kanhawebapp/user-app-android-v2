@@ -60,11 +60,11 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
     (callStatus === 'queued' ||
       callStatus === 'waiting' ||
       callStatus === 'queue_checking') &&
-    !!callQueueData &&
     callQueueTimeLeft > 0;
 
   const isChatQueue =
-    chatStatus === 'queued' && !!chatQueueData && chatQueueTimeLeft > 0;
+    (chatStatus === 'queued' || chatStatus === 'waiting') &&
+    chatQueueTimeLeft > 0;
 
   // Prefer call queue when call is pending so states stay independent in UI.
   const shouldShow = isCallQueue || isChatQueue;
