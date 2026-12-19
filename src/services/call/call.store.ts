@@ -96,13 +96,15 @@ export const useCallStore = create<CallStore>((set, get) => ({
       return;
     }
 
+    const endsAt = Date.now() + seconds * 1000;
+
     const interval = setInterval(() => {
-      const current = get().queueTimeLeft;
-      if (current <= 1) {
+      const current = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      if (current <= 0) {
         clearInterval(interval);
         set({queueTimeLeft: 0, queueTimerRef: null});
       } else {
-        set({queueTimeLeft: current - 1});
+        set({queueTimeLeft: current});
       }
     }, 1000);
 

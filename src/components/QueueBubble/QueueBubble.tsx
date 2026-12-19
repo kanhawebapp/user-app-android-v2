@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo, useCallback, useState } from 'react';
+import React, {useEffect, useRef, useMemo, useCallback, useState} from 'react';
 
 import {
   View,
@@ -13,13 +13,13 @@ import {
   Platform,
 } from 'react-native';
 
-import { useTheme } from '../../theme';
-import { useChatStore } from '../../services/chat/chat.store';
-import { useCallStore } from '../../services/call/call.store';
-import { useChatActions } from '../../services/chat/chat.hooks';
-import { useCall } from '../../services/call';
+import {useTheme} from '../../theme';
+import {useChatStore} from '../../services/chat/chat.store';
+import {useCallStore} from '../../services/call/call.store';
+import {useChatActions} from '../../services/chat/chat.hooks';
+import {useCall} from '../../services/call';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -38,7 +38,7 @@ interface QueueBubbleProps {
 }
 
 export const QueueBubble: React.FC<QueueBubbleProps> = () => {
-  const { colors } = useTheme();
+  const {colors} = useTheme();
   const insets = useSafeAreaInsets();
   const chatQueueData = useChatStore(state => state.queueData);
   const chatStatus = useChatStore(state => state.chatStatus);
@@ -53,11 +53,13 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
   const selectedAstrologer = useChatStore(state => state.selectedAstrologer);
   const stopChatTimer = useChatStore(state => state.stopTimer);
 
-  const { cancelChatRequest } = useChatActions();
-  const { cancelCallRequest } = useCall();
+  const {cancelChatRequest} = useChatActions();
+  const {cancelCallRequest} = useCall();
 
   const isCallQueue =
-    (callStatus === 'queued' || callStatus === 'waiting' || callStatus === 'queue_checking') &&
+    (callStatus === 'queued' ||
+      callStatus === 'waiting' ||
+      callStatus === 'queue_checking') &&
     !!callQueueData &&
     callQueueTimeLeft > 0;
 
@@ -68,7 +70,7 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
   const shouldShow = isCallQueue || isChatQueue;
   const queueData = isCallQueue ? callQueueData : chatQueueData;
   const queueTimeLeft = isCallQueue ? callQueueTimeLeft : chatQueueTimeLeft;
-
+  console.log('queueTimeLeft>>>>', queueTimeLeft);
   const [isExpanded, setIsExpanded] = useState(false);
 
   /*
@@ -264,7 +266,7 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
       if (typeof userPayload === 'string') {
         parsedPayload = JSON.parse(userPayload);
       }
-    } catch (e) { }
+    } catch (e) {}
 
     if (parsedPayload?.consultationType === 'call' || isCallQueue) {
       cancelCallRequest({
@@ -278,12 +280,17 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
         roomId: parsedPayload?.room_id,
         astroId: parsedPayload?.astro_id,
         userId: parsedPayload?.user_id,
-        type: "chat"
+        type: 'chat',
       });
       stopChatTimer();
     }
-
-  }, [userPayload, cancelCallRequest, cancelChatRequest, stopChatTimer, isCallQueue]);
+  }, [
+    userPayload,
+    cancelCallRequest,
+    cancelChatRequest,
+    stopChatTimer,
+    isCallQueue,
+  ]);
 
   /*
   |--------------------------------------------------------------------------
@@ -343,10 +350,10 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
       style={[
         styles.container,
         {
-
-          top: Platform.OS === 'ios'
-            ? Math.max(insets.top, 60)
-            : Math.max(insets.top, 30),
+          top:
+            Platform.OS === 'ios'
+              ? Math.max(insets.top, 60)
+              : Math.max(insets.top, 30),
           backgroundColor: colors.secondary?.main || '#6B46C1',
 
           width: animatedWidth,
@@ -373,7 +380,6 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
           ],
         },
       ]}>
-
       {/* close btn new */}
       <TouchableOpacity
         activeOpacity={0.8}
@@ -403,7 +409,7 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
         activeOpacity={0.9}
         // onPress={toggleExpand}
         style={styles.header}>
-        <View style={{ flex: 1 }}>
+        <View style={{flex: 1}}>
           <Text
             style={[
               styles.title,
@@ -424,7 +430,6 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
             {message}
           </Text>
         </View>
-
 
         {/* <Animated.View
           style={[
@@ -507,7 +512,11 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
 
             <InfoRow
               label="Astrologer"
-              value={selectedAstrologer?.displayName || selectedAstrologer?.name || 'Astrologer'}
+              value={
+                selectedAstrologer?.displayName ||
+                selectedAstrologer?.name ||
+                'Astrologer'
+              }
             />
           </View>
 
@@ -567,7 +576,7 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
 |--------------------------------------------------------------------------
 */
 
-const InfoRow = ({ label, value }: { label: string; value: string }) => {
+const InfoRow = ({label, value}: {label: string; value: string}) => {
   return (
     <View style={styles.infoRow}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -816,7 +825,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.18)',
 
     zIndex: 100,
-
   },
   seeMoreButton: {
     marginTop: 6,

@@ -220,12 +220,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
     console.log('[ChatTimer] Starting queue timer with', seconds, 'seconds');
 
+    const endsAt = Date.now() + seconds * 1000;
+
   const interval = setInterval(() => {
-  const current = get().queueTimeLeft;
+  const current = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
 
   // console.log('[ChatTimer] Current:', current);
 
-  if (current <= 1) {
+  if (current <= 0) {
     console.log('[ChatTimer] Timer completed');
 
     const { roomId, userPayload } = get();
@@ -251,7 +253,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     });
   } else {
     set({
-      queueTimeLeft: current - 1,
+      queueTimeLeft: current,
     });
   }
 }, 1000);
