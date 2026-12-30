@@ -492,8 +492,8 @@ export const useCall = () => {
   }, []);
 
   // ── Countdown + call recording ─────────────────────────────────────────
-  // Starts when status becomes 'connected' (after callAcceptedByAstrologer
-  // and WebRTC ontrack). Uses callDurationRemaining as the single source of
+  // Starts when status becomes 'connected' (after callAcceptedByAstrologer,
+  // ICE connectivity and audio flow). Uses callDurationRemaining as the single source of
   // truth for the timer. Recording starts once via callRecordingService guards.
 
   useEffect(() => {
@@ -587,6 +587,7 @@ export const useCall = () => {
     // Snapshot upload meta before store reset
     const recordingMeta = buildRecordingUploadMeta();
     markCallEnding(recordingMeta.roomId || null);
+    webRTCService.stopConnectionMonitor();
 
     // Stop the live countdown
     stopCountdown();
@@ -712,6 +713,9 @@ export const useCall = () => {
         if (!socket) {
           throw new Error('Socket is null');
         }
+
+        // The socket may not have existed when this hook mounted.
+        setupWebRTCListeners();
 
         // Listen for callAcceptedByAstrologer - join_call ONLY after astrologer accepts
         (socket as any).off('callAcceptedByAstrologer');

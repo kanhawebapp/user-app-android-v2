@@ -267,9 +267,11 @@ export const CallScreen = () => {
     };
   }, [status, isIncoming, participant.id, callId, autoCallReject, cleanupCall]);
 
-  // An accepted call being recovered is ended, not cancelled.
+  // An accepted call being recovered, or awaiting audio, is ended, not cancelled.
   const isCallConnected =
-    status === 'connected' || (isRecovered && isCallLive(status));
+    status === 'connected' ||
+    status === 'waiting_connection' ||
+    (isRecovered && isCallLive(status));
 
   useEffect(() => {
     if (callTimerService.isSessionManaged()) {

@@ -657,12 +657,13 @@ describe('call recovery', () => {
       room_id: 'room-call',
       candidate: {candidate: 'c ufrag remote1', sdpMid: '0', sdpMLineIndex: 0},
     });
+    // Real peers send valid candidates whose ufrag differs from the SDP.
     sock().receive('ice-candidate', {
       room_id: 'room-call',
-      candidate: {candidate: 'c ufrag stale', sdpMid: '0', sdpMLineIndex: 0},
+      candidate: {candidate: 'c ufrag pooled', sdpMid: '0', sdpMLineIndex: 0},
     });
     await answer();
-    expect(mockPeers[0].candidates).toHaveLength(1);
+    expect(mockPeers[0].candidates).toHaveLength(2);
     expect(useCallStore.getState().status).toBe('waiting_connection');
 
     await act(async () => mockPeers[0].setIce('connected'));
@@ -706,6 +707,19 @@ describe('call recovery', () => {
     expect(mockPeers[0].connectionState).toBe('closed');
     expect(sent('offer')).toHaveLength(2);
     expect(callTimerService.isRunning()).toBe(true);
+
+    const candidate = (ufrag: string) =>
+      sock().receive('ice-candidate', {
+        room_id: 'room-call',
+        candidate: {candidate: `c ufrag ${ufrag}`, sdpMid: '0', sdpMLineIndex: 0},
+      });
+    candidate('remote1');
+    candidate('remote2');
+    await answer('remote2');
+    await act(async () => candidate('remote1'));
+    expect(mockPeers[1].candidates.map((c: any) => c.candidate)).toEqual([
+      'c ufrag remote2',
+    ]);
   });
 
   it('reports failure without ending the call when no answer arrives', async () => {
@@ -788,8 +802,9 @@ describe('call recovery', () => {
       await jest.advanceTimersByTimeAsync(0);
     });
     await answer();
-    expect(useCallStore.getState().status).toBe('connected');
+    expect(useCallStore.getState().status).toBe('waiting_connection');
     await act(async () => mockPeers[0].setIce('connected'));
+    expect(useCallStore.getState().status).toBe('connected');
     serverSession = call;
     expect(await recover()).toBe('synced');
     expect(mockPeers).toHaveLength(1);

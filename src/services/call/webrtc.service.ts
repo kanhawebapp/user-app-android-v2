@@ -15,6 +15,18 @@ import {socketService} from '../socket/socket.service';
 import {useCallStore} from './call.store';
 import InCallManager from 'react-native-incall-manager';
 import {logRecovery} from '../session/recovery.utils';
+import {
+  completeCandidate,
+  describeCandidate,
+  describeIceConfig,
+  describeSdp,
+  describeStates,
+  describeTrack,
+  getTurnHosts,
+  logDiag,
+  StatsSummary,
+  summarizeStats,
+} from './call.diagnostics';
 
 const ICE_SERVERS = [
   {
@@ -66,6 +78,12 @@ export interface RecoveryHandlers {
 
 const MEDIA_CHECK_INTERVAL_MS = 1000;
 const MEDIA_CHECK_ATTEMPTS = 10;
+const MEDIA_POLL_MS = 250;
+const CONNECTING_LOG_MS = 3000;
+const CONNECTED_LOG_MS = 10000;
+const CONNECTED_LOG_LIMIT = 6;
+// Only used when getStats() itself keeps failing while ICE is connected.
+const STATS_FAILURE_FALLBACK = 8;
 
 const sdpUfrag = (sdp?: string | null): string | null =>
   /a=ice-ufrag:(\S+)/.exec(sdp || '')?.[1] ?? null;
@@ -111,6 +129,20 @@ class WebRTCService {
   private heldLocalCandidates: IceCandidatePayload[] | null = null;
   private mediaCheckTimer: ReturnType<typeof setTimeout> | null = null;
   private localStreamRequest: Promise<MediaStream> | null = null;
+
+  private remoteTrack: any = null;
+  private monitorTimer: ReturnType<typeof setTimeout> | null = null;
+  private monitorActive: boolean = false;
+  private monitorBusy: boolean = false;
+  private lastStatsLogAt: number = 0;
+  private connectedLogs: number = 0;
+  private statsFailures: number = 0;
+  private localCandidateTypes: Record<string, number> = {};
+  private seenRemoteCandidates = new Set<string>();
+  private currentUfrags = new Set<string>();
+  private retiredUfrags = new Set<string>();
+  private localUfrag: string | null = null;
+  private offerSent: boolean = false;
 
   // Callbacks for hooks
   private onRemoteStreamCallback?: (stream: MediaStream | null) => void;
@@ -196,47 +228,264 @@ class WebRTCService {
     return pc;
   }
 
-  private async _logICEStats(): Promise<void> {
-    if (!this.peerConnection) {
-      return;
-    }
+  private async _readStats(
+    pc: RTCPeerConnection,
+  ): Promise<StatsSummary | null> {
     try {
-      const stats = await this.peerConnection.getStats();
-      let iceCandidatePairs = 0;
-      let nominated = 0;
-      stats.forEach((report: any) => {
-        if (report.type === 'candidate-pair') {
-          iceCandidatePairs++;
-          if (report.nominated) {
-            nominated++;
-          }
-        }
-      });
-      console.log('[WebRTC ICE Stats]', {
-        iceCandidatePairs,
-        nominated,
-      });
+      return summarizeStats(await pc.getStats());
     } catch (e) {
-      console.warn('[WebRTC] Failed to get ICE stats:', e);
+      console.warn('[WebRTC] Failed to get stats:', e);
+      return null;
     }
   }
 
-  private async _logRTPStats(): Promise<void> {
-    if (!this.peerConnection) {
+  private _logStats(
+    pc: RTCPeerConnection,
+    reason: string,
+    stats: StatsSummary | null,
+  ) {
+    this.lastStatsLogAt = Date.now();
+    logDiag('stats', {
+      reason,
+      room_id: this.room_id,
+      recovering: !!this.recovery,
+      ...describeStates(pc),
+      queuedCandidates: this.pendingICECandidates.length,
+      tracks: {
+        local: describeTrack(this.localStream?.getAudioTracks()[0]),
+        remote: describeTrack(this.remoteTrack),
+      },
+      ...stats,
+    });
+  }
+
+  private async _logStatsNow(pc: RTCPeerConnection, reason: string) {
+    const stats = await this._readStats(pc);
+    if (this.peerConnection === pc) {
+      this._logStats(pc, reason, stats);
+    }
+  }
+
+  private _isIceConnected(pc: RTCPeerConnection): boolean {
+    if (this.recovery) {
+      return this.getSnapshot().connected;
+    }
+    return (
+      (pc.iceConnectionState === 'connected' ||
+        pc.iceConnectionState === 'completed') &&
+      !['failed', 'closed', 'disconnected'].includes(pc.connectionState)
+    );
+  }
+
+  private _startMonitor(pc: RTCPeerConnection) {
+    if (this.monitorActive || this.peerConnection !== pc) {
       return;
     }
-    try {
-      const stats = await this.peerConnection.getStats();
-      stats.forEach((report: any) => {
-        if (report.type === 'remote-inbound-rtp' && report.kind === 'audio') {
-          console.log('[WebRTC RTP Stats] Remote audio inbound:', {
-            roundTripTime: report.roundTripTime,
-            timestamp: report.timestamp,
-          });
+    this.monitorActive = true;
+    this._scheduleMonitor(pc);
+  }
+
+  private _scheduleMonitor(pc: RTCPeerConnection) {
+    if (!this.monitorActive || this.peerConnection !== pc) {
+      return;
+    }
+    if (this.monitorTimer) {
+      clearTimeout(this.monitorTimer);
+      this.monitorTimer = null;
+    }
+    let delay = CONNECTING_LOG_MS;
+    if (this.hasEmittedConnected) {
+      if (this.connectedLogs >= CONNECTED_LOG_LIMIT) {
+        return;
+      }
+      delay = CONNECTED_LOG_MS;
+    } else if (this._isIceConnected(pc)) {
+      delay = MEDIA_POLL_MS;
+    }
+    this.monitorTimer = setTimeout(() => {
+      this.monitorTimer = null;
+      this._checkConnection(pc);
+    }, delay);
+  }
+
+  /** Stops connection checks, e.g. as soon as the call starts ending. */
+  stopConnectionMonitor() {
+    this.monitorActive = false;
+    if (this.monitorTimer) {
+      clearTimeout(this.monitorTimer);
+      this.monitorTimer = null;
+    }
+  }
+
+  /** Marks the call connected once ICE is up and audio RTP is flowing. */
+  private async _checkConnection(pc: RTCPeerConnection): Promise<void> {
+    if (!this.monitorActive || this.monitorBusy || this.peerConnection !== pc) {
+      return;
+    }
+    this.monitorBusy = true;
+    const stats = await this._readStats(pc);
+    if (this.peerConnection !== pc) {
+      return;
+    }
+    this.monitorBusy = false;
+    if (!this.monitorActive) {
+      return;
+    }
+
+    const iceUp = this._isIceConnected(pc);
+    this.statsFailures = iceUp && !stats ? this.statsFailures + 1 : 0;
+    // Either direction proves the media path works, even if one side is
+    // not sending audio yet.
+    const mediaFlowing =
+      !!stats &&
+      (stats.inboundAudio.packets > 0 ||
+        stats.inboundAudio.bytes > 0 ||
+        stats.outboundAudio.packets > 0 ||
+        stats.outboundAudio.bytes > 0);
+    const statsUnavailable = this.statsFailures >= STATS_FAILURE_FALLBACK;
+
+    if (
+      !this.hasEmittedConnected &&
+      this.remoteTrack &&
+      iceUp &&
+      (mediaFlowing || statsUnavailable)
+    ) {
+      // Only emit 'connected' once to prevent duplicate timer creation
+      this.hasEmittedConnected = true;
+      this._logStats(
+        pc,
+        mediaFlowing ? 'media_confirmed' : 'stats_unavailable_fallback',
+        stats,
+      );
+      if (this.recovery) {
+        this._emitRecoveryConnected();
+      } else {
+        this.emitState('connected');
+      }
+    } else if (this.hasEmittedConnected) {
+      this.connectedLogs++;
+      this._logStats(pc, 'in_call', stats);
+    } else if (Date.now() - this.lastStatsLogAt >= CONNECTING_LOG_MS) {
+      this._logStats(
+        pc,
+        iceUp ? 'waiting_for_media' : 'waiting_for_ice',
+        stats,
+      );
+    }
+    this._scheduleMonitor(pc);
+  }
+
+  private _onTransportChange(
+    pc: RTCPeerConnection,
+    source: string,
+    state: string,
+  ) {
+    if (this.peerConnection !== pc) {
+      return;
+    }
+    const reason = `${source}:${state}`;
+    logDiag('state', {reason, ...describeStates(pc)});
+    if (this._isIceConnected(pc) && !this.hasEmittedConnected) {
+      this._checkConnection(pc);
+    } else if (
+      ['disconnected', 'failed'].includes(state) ||
+      (this.hasEmittedConnected &&
+        source === 'ice' &&
+        ['connected', 'completed'].includes(state))
+    ) {
+      this._logStatsNow(pc, reason);
+    }
+  }
+
+  private _watchRemoteTrack(pc: RTCPeerConnection, track: any) {
+    if (this.peerConnection !== pc) {
+      return;
+    }
+    // ontrack fires as soon as the answer is applied, before any media
+    // flows. 'connected' is emitted by _checkConnection.
+    this.remoteTrack = track;
+    ['mute', 'unmute', 'ended'].forEach(name => {
+      track.addEventListener?.(name, () => {
+        if (this.peerConnection === pc) {
+          logDiag('remote_track', {event: name, ...describeTrack(track)});
         }
       });
-    } catch (e) {
-      console.warn('[WebRTC] Failed to get RTP stats:', e);
+    });
+    logDiag('remote_track', {
+      event: 'track',
+      ...describeTrack(track),
+      ...describeStates(pc),
+    });
+    this._startMonitor(pc);
+  }
+
+  private _markAwaitingConnection(pc: RTCPeerConnection) {
+    if (this.peerConnection !== pc) {
+      return;
+    }
+    const {status} = useCallStore.getState();
+    if (
+      !this.hasEmittedConnected &&
+      ['connecting', 'creating_offer', 'waiting_answer'].includes(status)
+    ) {
+      useCallStore.setState({status: 'waiting_connection'});
+    }
+    this._startMonitor(pc);
+    this._checkConnection(pc);
+  }
+
+  private _onOfferSent(offer: any, room_id: string | null, sent: boolean) {
+    this.offerSent = true;
+    this.localUfrag = sdpUfrag(offer?.sdp);
+    logDiag('offer_sent', {room_id, sent, ...describeSdp(offer)});
+  }
+
+  /** Returns false when the event arrived with no call in progress. */
+  private _acceptSignal(event: string, room_id: string): boolean {
+    if (!this.callId && !this.peerConnection) {
+      logDiag('signal_ignored', {event, reason: 'no_active_call', room_id});
+      return false;
+    }
+    if (!room_id || (this.room_id && String(room_id) !== this.room_id)) {
+      logDiag('room_mismatch', {event, expected: this.room_id, room_id});
+    }
+    if (room_id) {
+      this.room_id = room_id;
+    }
+    return true;
+  }
+
+  private _logRemoteCandidate(candidate: any, room_id: string) {
+    const key = String(candidate?.candidate ?? '');
+    logDiag('remote_candidate', {
+      ...describeCandidate(candidate, getTurnHosts(this.config)),
+      room_id,
+      queued: !this.peerConnection?.remoteDescription,
+      duplicate: this.seenRemoteCandidates.has(key),
+    });
+    this.seenRemoteCandidates.add(key);
+  }
+
+  private async _addRemoteCandidate(pc: RTCPeerConnection, candidate: any) {
+    const details = describeCandidate(candidate);
+    const remoteSdp = pc.remoteDescription?.sdp;
+    const candidateId = candidateUfrag(candidate);
+    const remoteId = sdpUfrag(remoteSdp);
+    const ufragMatches =
+      candidateId && remoteId ? candidateId === remoteId : null;
+    try {
+      await pc.addIceCandidate(
+        new RTCIceCandidate(completeCandidate(candidate, remoteSdp)),
+      );
+      [candidateId, remoteId].forEach(id => id && this.currentUfrags.add(id));
+      logDiag('remote_candidate_added', {...details, ufragMatches});
+    } catch (error: any) {
+      logDiag('remote_candidate_failed', {
+        ...details,
+        ufragMatches,
+        error: error?.message || String(error),
+      });
+      throw error;
     }
   }
 
@@ -265,7 +514,9 @@ class WebRTCService {
   }
 
   private async _flushICECandidates(): Promise<void> {
-    if (!this.peerConnection || this.pendingICECandidates.length === 0) {
+    const pc = this.peerConnection;
+    // Candidates cannot be applied before the remote description; keep them.
+    if (!pc?.remoteDescription || this.pendingICECandidates.length === 0) {
       return;
     }
     console.log(
@@ -278,10 +529,11 @@ class WebRTCService {
     this.pendingICECandidates = [];
 
     for (const candidate of queue) {
+      if (this.peerConnection !== pc) {
+        return;
+      }
       try {
-        await this.peerConnection.addIceCandidate(
-          new RTCIceCandidate(candidate),
-        );
+        await this._addRemoteCandidate(pc, candidate);
         console.log('[WebRTC] Queued ICE candidate flushed successfully');
       } catch (error) {
         console.error('[WebRTC] Failed to flush ICE candidate:', error);
@@ -448,8 +700,22 @@ class WebRTCService {
 
     // Reset connected emission flag for new peer connection
     this.hasEmittedConnected = false;
+    this.stopConnectionMonitor();
+    this.remoteTrack = null;
+    this.monitorBusy = false;
+    this.lastStatsLogAt = 0;
+    this.connectedLogs = 0;
+    this.statsFailures = 0;
+    this.localCandidateTypes = {};
+    this.seenRemoteCandidates.clear();
+    this.currentUfrags.forEach(id => this.retiredUfrags.add(id));
+    this.currentUfrags.clear();
+    this.localUfrag = null;
+    this.offerSent = false;
 
     console.log('[WebRTC] Creating new PeerConnection');
+    logDiag('ice_config', describeIceConfig(this.config));
+    const turnHosts = getTurnHosts(this.config);
     const pc = new RTCPeerConnection(this.config);
 
     (pc as any).onicecandidate = (event: any) => {
@@ -465,7 +731,12 @@ class WebRTCService {
         this.onICECandidateCallback(event.candidate);
       }
 
+      const details = describeCandidate(event.candidate, turnHosts);
+      this.localCandidateTypes[details.type] =
+        (this.localCandidateTypes[details.type] || 0) + 1;
+
       if (!this.callId) {
+        logDiag('local_candidate_dropped', {...details, reason: 'no_call_id'});
         return;
       }
 
@@ -480,13 +751,47 @@ class WebRTCService {
         candidate,
       };
 
+      const candidateId = candidateUfrag(candidate);
+      const localId = this.localUfrag || sdpUfrag(pc.localDescription?.sdp);
+      const info = {
+        ...details,
+        room_id: icePayload.room_id,
+        ufragMatches: candidateId && localId ? candidateId === localId : null,
+      };
+
       if (this.heldLocalCandidates) {
         this.heldLocalCandidates.push(icePayload);
+        logDiag('local_candidate', {...info, held: true});
         return;
       }
 
       console.log('[SIGNALING]', 'ice-candidate', icePayload.room_id);
-      socketService.emit('ice-candidate', icePayload);
+      const sent = socketService.emit('ice-candidate', icePayload);
+      logDiag('local_candidate', {...info, sent, beforeOffer: !this.offerSent});
+    };
+
+    (pc as any).onicegatheringstatechange = () => {
+      if (this.peerConnection !== pc) {
+        return;
+      }
+      logDiag('state', {
+        reason: 'ice_gathering',
+        ...describeStates(pc),
+        localCandidates: this.localCandidateTypes,
+      });
+      if (
+        pc.iceGatheringState === 'complete' &&
+        turnHosts.length > 0 &&
+        !this.localCandidateTypes.relay
+      ) {
+        logDiag('no_local_relay_candidate', {turnHosts});
+      }
+    };
+
+    (pc as any).onsignalingstatechange = () => {
+      if (this.peerConnection === pc) {
+        logDiag('state', {reason: 'signaling', ...describeStates(pc)});
+      }
     };
 
     (pc as any).ontrack = (event: any) => {
@@ -502,6 +807,7 @@ class WebRTCService {
         });
         this._ensureSpeakerphone();
         this.onRemoteStreamCallback?.(stream);
+        this._watchRemoteTrack(pc, event.track);
         // ontrack fires as soon as the answer is applied; wait for transport.
         this._syncRecoveryMedia();
         return;
@@ -531,36 +837,15 @@ class WebRTCService {
         if (this.onRemoteStreamCallback) {
           this.onRemoteStreamCallback(stream);
         }
-
-        this._logRTPStats();
-
-        // Only emit 'connected' once to prevent duplicate timer creation
-        if (!this.hasEmittedConnected) {
-          this.hasEmittedConnected = true;
-          console.log('[WebRTC] ontrack emitting connected (first time)');
-          this.emitState('connected');
-        } else {
-          console.log('[WebRTC] ontrack skipping connected (already emitted)');
-        }
-      } else {
-        // No stream yet, still emit connected but with flag check
-        if (!this.hasEmittedConnected) {
-          this.hasEmittedConnected = true;
-          console.log(
-            '[WebRTC] ontrack (no stream) emitting connected (first time)',
-          );
-          this.emitState('connected');
-        } else {
-          console.log(
-            '[WebRTC] ontrack (no stream) skipping connected (already emitted)',
-          );
-        }
       }
+
+      this._watchRemoteTrack(pc, event.track);
     };
 
     (pc as any).oniceconnectionstatechange = () => {
       const state = pc.iceConnectionState;
       console.log('[WebRTC] ICE connection state:', state);
+      this._onTransportChange(pc, 'ice', state);
 
       if (this.recovery) {
         if (this.peerConnection !== pc) {
@@ -580,14 +865,13 @@ class WebRTCService {
 
       if (state === 'connected' || state === 'completed') {
         this._ensureSpeakerphone();
-        this._logICEStats();
-        this._logRTPStats();
       }
     };
 
     (pc as any).onconnectionstatechange = () => {
       const state = pc.connectionState;
       console.log('[WebRTC] Connection state:', state);
+      this._onTransportChange(pc, 'connection', state);
 
       if (this.recovery) {
         if (this.peerConnection === pc) {
@@ -600,8 +884,6 @@ class WebRTCService {
       if (this.onConnectionStateChangeCallback) {
         this.onConnectionStateChangeCallback(state);
       }
-
-      this._logRTPStats();
 
       if (state === 'failed') {
         // Do not reconnect / destroy PC during any intermediate call state.
@@ -633,7 +915,7 @@ class WebRTCService {
       this._addTracksToPeerConnection(this.localStream);
     }
 
-    this._flushICECandidates();
+    this._startMonitor(pc);
     this._flushPendingAnswer();
 
     return pc;
@@ -799,7 +1081,8 @@ class WebRTCService {
       offer.type,
     );
 
-    socketService.emit('offer', offerPayload);
+    const sent = socketService.emit('offer', offerPayload);
+    this._onOfferSent(offer, offerPayload.room_id, sent);
 
     useCallStore.setState({status: 'waiting_answer'});
   }
@@ -882,8 +1165,10 @@ class WebRTCService {
       );
 
       socketService.emit('answer', answerPayload);
+      this.offerSent = true;
 
       useCallStore.setState({status: 'waiting_connection'});
+      this._markAwaitingConnection(pc);
     } catch (error: any) {
       this.emitState('ended', {
         error: error.message || 'Failed to handle offer',
@@ -903,7 +1188,14 @@ class WebRTCService {
       return;
     }
     try {
-      this.room_id = room_id;
+      if (!this._acceptSignal('answer', room_id)) {
+        return;
+      }
+      logDiag('answer_received', {
+        room_id,
+        ...describeSdp(sdp),
+        ...describeStates(this.peerConnection),
+      });
 
       if (!this.peerConnection) {
         console.warn(
@@ -913,13 +1205,23 @@ class WebRTCService {
         return;
       }
 
-      await this.peerConnection.setRemoteDescription(
-        new RTCSessionDescription(sdp),
-      );
+      const pc = this.peerConnection;
+      await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      logDiag('answer_applied', {room_id, ...describeStates(pc)});
+      const ufrag = sdpUfrag(sdp?.sdp);
+      if (ufrag && this.peerConnection === pc) {
+        this.currentUfrags.add(ufrag);
+      }
 
       await this._flushICECandidates();
+      this._markAwaitingConnection(pc);
     } catch (error: any) {
       console.log('[WebRTC] handleAnswer ERROR:', error);
+      logDiag('answer_failed', {
+        room_id,
+        error: error?.message || String(error),
+        ...describeStates(this.peerConnection),
+      });
     }
   }
 
@@ -939,7 +1241,10 @@ class WebRTCService {
       return;
     }
     try {
-      this.room_id = room_id;
+      if (!this._acceptSignal('ice-candidate', room_id)) {
+        return;
+      }
+      this._logRemoteCandidate(candidate, room_id);
 
       if (!this.peerConnection) {
         this.pendingICECandidates.push(candidate);
@@ -951,7 +1256,7 @@ class WebRTCService {
         return;
       }
 
-      await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+      await this._addRemoteCandidate(this.peerConnection, candidate);
     } catch (error: any) {
       console.error('[WebRTC] Add ICE candidate error:', error);
     }
@@ -1123,6 +1428,8 @@ class WebRTCService {
   /** Drops the old peer and all SDP/ICE state tied to it. Keeps the mic. */
   resetPeerForRecovery() {
     this._clearMediaCheck();
+    this.stopConnectionMonitor();
+    this.remoteTrack = null;
     const pc = this.peerConnection;
     this.peerConnection = null;
     this.isPeerConnectionReady = false;
@@ -1178,6 +1485,7 @@ class WebRTCService {
       step: 'offer',
       sent,
     });
+    this._onOfferSent(offer, roomId, sent);
 
     // Candidates follow the offer so the peer can match them to it.
     const held = this.heldLocalCandidates || [];
@@ -1197,6 +1505,12 @@ class WebRTCService {
   ) {
     const pc = this.peerConnection;
     const ufrag = sdpUfrag(sdp?.sdp);
+    logDiag('answer_received', {
+      room_id: roomId,
+      recovering: true,
+      ...describeSdp(sdp),
+      ...describeStates(pc),
+    });
     if (
       !pc ||
       !sdp?.sdp ||
@@ -1220,11 +1534,12 @@ class WebRTCService {
         callId: this.callId,
         step: 'answer',
       });
+      logDiag('answer_applied', {room_id: roomId, ...describeStates(pc)});
+      if (ufrag) {
+        this.currentUfrags.add(ufrag);
+      }
       this.pendingICECandidates = this.pendingICECandidates.filter(
-        candidate => {
-          const candidateId = candidateUfrag(candidate);
-          return !ufrag || !candidateId || candidateId === ufrag;
-        },
+        candidate => !this._dropStaleCandidate(candidate, ufrag),
       );
       await this._flushICECandidates();
       if (this.peerConnection !== pc) {
@@ -1244,28 +1559,54 @@ class WebRTCService {
     }
   }
 
+  /**
+   * Peers can send valid candidates whose ufrag differs from their SDP, so
+   * only candidates from an earlier negotiation of this call are stale.
+   */
+  private _dropStaleCandidate(candidate: any, remoteId: string | null) {
+    const candidateId = candidateUfrag(candidate);
+    const stale =
+      !!candidateId &&
+      candidateId !== remoteId &&
+      this.retiredUfrags.has(candidateId);
+    if (stale) {
+      logDiag('remote_candidate_dropped', {
+        ...describeCandidate(candidate),
+        reason: 'previous_negotiation',
+      });
+    }
+    return stale;
+  }
+
   private async _handleRecoveryCandidate(
     candidate: IceCandidate,
     roomId: string,
   ) {
     if (!candidate || (roomId && String(roomId) !== this.room_id)) {
+      logDiag('remote_candidate_dropped', {
+        reason: candidate ? 'room_mismatch' : 'empty',
+        expected: this.room_id,
+        room_id: roomId,
+      });
       return;
     }
-    const candidateId = candidateUfrag(candidate);
+    this._logRemoteCandidate(candidate, roomId);
     const pc = this.peerConnection as any;
     if (!pc) {
+      logDiag('remote_candidate_dropped', {reason: 'no_peer'});
       return;
     }
     if (!pc.remoteDescription) {
       this.pendingICECandidates.push(candidate);
       return;
     }
-    const remoteId = sdpUfrag(pc.remoteDescription.sdp);
-    if (candidateId && remoteId && candidateId !== remoteId) {
+    if (
+      this._dropStaleCandidate(candidate, sdpUfrag(pc.remoteDescription.sdp))
+    ) {
       return;
     }
     try {
-      await pc.addIceCandidate(new RTCIceCandidate(candidate as any));
+      await this._addRemoteCandidate(pc, candidate);
     } catch (error) {
       console.log('[WebRTC] Recovery ICE candidate rejected:', error);
     }
@@ -1278,16 +1619,20 @@ class WebRTCService {
     const snapshot = this.getSnapshot();
     if (snapshot.connected) {
       if (!this.hasEmittedConnected) {
-        this.hasEmittedConnected = true;
-        this.restoreAudioSettings();
-        this.emitState('connected');
-        this.recovery?.onMediaConnected();
-        this.verifyMediaFlow();
+        this._startMonitor(this.peerConnection);
+        this._checkConnection(this.peerConnection);
       }
     } else if (snapshot.lost) {
       this._clearMediaCheck();
       this.recovery.onMediaLost();
     }
+  }
+
+  private _emitRecoveryConnected() {
+    this.restoreAudioSettings();
+    this.emitState('connected');
+    this.recovery?.onMediaConnected();
+    this.verifyMediaFlow();
   }
 
   private _clearMediaCheck() {
@@ -1346,6 +1691,19 @@ class WebRTCService {
   }
 
   cleanup(stopAudio: boolean = true) {
+    if (this.peerConnection) {
+      logDiag('cleanup', {
+        room_id: this.room_id,
+        mediaConfirmed: this.hasEmittedConnected,
+        queuedCandidates: this.pendingICECandidates.length,
+        ...describeStates(this.peerConnection),
+      });
+    }
+    this.stopConnectionMonitor();
+    this.remoteTrack = null;
+    this.seenRemoteCandidates.clear();
+    this.currentUfrags.clear();
+    this.retiredUfrags.clear();
     this._clearMediaCheck();
     this.recovery = null;
     this.awaitingRecoveryAnswer = false;
