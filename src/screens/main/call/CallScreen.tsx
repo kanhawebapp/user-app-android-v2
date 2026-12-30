@@ -26,6 +26,9 @@ import {webRTCService} from '../../../services/call/webrtc.service';
 import {socketService} from '../../../services/socket/socket.service';
 import {SOCKET_EVENTS} from '../../../services/socket/socket.events';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import {isCallLive, retryCallRecovery} from '../../../services/call/call.recovery';
+import {callTimerService} from '../../../services/call/call.timer';
+import {notifySessionScreenLeft} from '../../../services/session/activeSessionRecovery';
 
 type CallScreenRouteParams = {
   callId: string;
@@ -81,10 +84,21 @@ export const CallScreen = () => {
     return granted === PermissionsAndroid.RESULTS.GRANTED;
   };
 
+  const recoveryStatus = useCallStore(state => state.recoveryStatus);
+  const recoveryError = useCallStore(state => state.error);
+  const isRecovered = recoveryStatus !== 'idle';
+
+  useEffect(() => () => notifySessionScreenLeft('CALL'), []);
+
   // For outgoing calls: trigger startCall when screen mounts
   useEffect(() => {
     if (!isIncoming && !callStartedRef.current) {
       callStartedRef.current = true;
+      if (isCallLive()) {
+        // Remounted or recovered: this call is already in progress.
+        console.log('[CallScreen] Resuming active call');
+        return;
+      }
       console.log('[CallScreen] Outgoing call - starting call flow');
 
       // Request audio permission before starting call
@@ -166,6 +180,13 @@ export const CallScreen = () => {
   }, [isSpeakerOn, setSpeakerOn]);
 
   const getStatusText = () => {
+    if (isRecovered && isCallLive(status) && status !== 'connected') {
+      const label =
+        recoveryStatus === 'failed'
+          ? recoveryError || 'Could not reconnect call audio.'
+          : 'Reconnecting...';
+      return `${label} ${formatDuration(callDurationRemaining)}`;
+    }
     switch (status) {
       case 'calling':
         return 'Calling...';
@@ -246,9 +267,15 @@ export const CallScreen = () => {
     };
   }, [status, isIncoming, participant.id, callId, autoCallReject, cleanupCall]);
 
-  const isCallConnected = status === 'connected';
+  // An accepted call being recovered is ended, not cancelled.
+  const isCallConnected =
+    status === 'connected' || (isRecovered && isCallLive(status));
 
   useEffect(() => {
+    if (callTimerService.isSessionManaged()) {
+      // The session timer ends this call itself.
+      return;
+    }
     if (status === 'connected' && callDurationRemaining <= 0) {
       console.log('[CallScreen] Timer reached 0 — ending call');
 
@@ -335,7 +362,16 @@ export const CallScreen = () => {
               ]}
             />
 
-            <Text style={styles.callStatus}>{getStatusText()}</Text>
+            {recoveryStatus === 'failed' ? (
+              <Text
+                accessibilityRole="button"
+                onPress={retryCallRecovery}
+                style={[styles.callStatus, styles.recoveryStatus]}>
+                {getStatusText()}
+              </Text>
+            ) : (
+              <Text style={styles.callStatus}>{getStatusText()}</Text>
+            )}
           </View>
         </View>
 
@@ -410,6 +446,10 @@ export const CallScreen = () => {
 /* ===================== REPLACE COMPLETE STYLES ===================== */
 
 const styles = StyleSheet.create({
+  recoveryStatus: {
+    flexShrink: 1,
+    textAlign: 'center',
+  },
   safeArea: {
     flex: 1,
     backgroundColor: '#09090B',

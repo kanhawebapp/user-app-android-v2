@@ -38,7 +38,10 @@ export const useChatTimer = ({chatStatus, chatDuration}: UseChatTimerProps) => {
     }
 
     return () => {
-      stopChatTimer();
+      // An active chat keeps counting down while ChatScreen is unmounted.
+      if (useChatStore.getState().chatStatus !== 'active') {
+        stopChatTimer();
+      }
     };
   }, [
     chatStatus,

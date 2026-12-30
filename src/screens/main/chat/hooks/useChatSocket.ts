@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { socketService } from '../../../../services/socket/socket.service';
 import { SOCKET_EVENTS } from '../../../../services/socket/socket.events';
 import { ChatMessage } from '../types';
@@ -25,8 +25,14 @@ export const useChatSocket = ({
   onRechargeFail,
   onReconnected,
 }: UseChatSocketProps) => {
-  const socket = socketService.getSocket();
+  const [socket, setSocket] = useState(() => socketService.getSocket());
   const joinedRef = useRef(false);
+
+  // Bind listeners if the shared socket appears after mount.
+  useEffect(() => {
+    setSocket(socketService.getSocket());
+    return socketService.addConnectListener(next => setSocket(next));
+  }, []);
 
   const onReconnectedRef = useRef(onReconnected);
   useEffect(() => {
@@ -50,11 +56,7 @@ export const useChatSocket = ({
 
     const joinRoom = () => {
       console.log('[ChatScreen] Joining chat room with roomId:', roomId);
-      (socket as any).emit(SOCKET_EVENTS.JOIN_CHAT, {
-        room_id: roomIdStr,
-        username: 'customer',
-        joinpersonid: userId || 'unknown',
-      });
+      socketService.joinChatRoom(roomIdStr, userId);
     };
 
     const handleConnect = () => {
@@ -114,7 +116,7 @@ export const useChatSocket = ({
     socket.off(SOCKET_EVENTS.CHAT_COMPLETED_EVENT, handleChatCompleted);
     socket.off(SOCKET_EVENTS.LEAVE_CHAT_EVENT, handleLeaveChat);
 
-    socket.on(SOCKET_EVENTS.CHAT_COMPLETED, handleChatCompleted);
+    // CHAT_COMPLETED and CHAT_COMPLETED_EVENT share the same event name.
     socket.on(SOCKET_EVENTS.CHAT_COMPLETED_EVENT, handleChatCompleted);
     socket.on(SOCKET_EVENTS.LEAVE_CHAT_EVENT, handleLeaveChat);
 
@@ -212,11 +214,6 @@ export const useChatSocket = ({
   // Recharge event listeners
   useEffect(() => {
     if (!socket || !roomId) {
-      return;
-    }
-
-    if (!socket?.connected) {
-      console.log('[Socket] Not connected yet');
       return;
     }
 

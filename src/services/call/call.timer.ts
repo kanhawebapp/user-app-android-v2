@@ -1,5 +1,9 @@
 import {AppState, AppStateStatus} from 'react-native';
 import {useCallStore} from './call.store';
+import {
+  logRecovery,
+  TIMER_SYNC_TOLERANCE_MS,
+} from '../session/recovery.utils';
 
 class CallTimerService {
   private static instance: CallTimerService | null = null;
@@ -7,6 +11,10 @@ class CallTimerService {
   private endTimestamp: number | null = null;
   private isRunningFlag: boolean = false;
   private appStateSubscription: {remove: () => void} | null = null;
+  // Set once the backend has confirmed this session's deadline.
+  private sessionId: string | null = null;
+  private onExpire: (() => void) | null = null;
+  private expiredSessionId: string | null = null;
 
   private constructor() {}
 
@@ -56,6 +64,7 @@ class CallTimerService {
         useCallStore.getState().setCallDurationRemaining(0);
         this.clearForegroundInterval();
         this.removeAppStateListener();
+        this.notifyExpired();
       }
     }, 1000);
   }
@@ -65,7 +74,7 @@ class CallTimerService {
       return;
     }
 
-    if (useCallStore.getState().status !== 'connected') {
+    if (!this.sessionId && useCallStore.getState().status !== 'connected') {
       return;
     }
 
@@ -77,6 +86,7 @@ class CallTimerService {
       useCallStore.getState().setCallDurationRemaining(0);
       this.clearForegroundInterval();
       this.removeAppStateListener();
+      this.notifyExpired();
       return;
     }
 
@@ -100,7 +110,62 @@ class CallTimerService {
     }
   }
 
+  private notifyExpired(): void {
+    const sessionId = this.sessionId;
+    if (!sessionId || this.expiredSessionId === sessionId) {
+      return;
+    }
+    this.expiredSessionId = sessionId;
+    logRecovery('TIMER_RECOVERY', 'FINISHED', {type: 'CALL', sessionId});
+    this.onExpire?.();
+  }
+
+  /** Starts or corrects the countdown owned by a backend session. */
+  syncCountdown(sessionId: string, endsAt: number, onExpire: () => void): void {
+    if (this.expiredSessionId === sessionId) {
+      return;
+    }
+    const isSameTimer =
+      this.sessionId === sessionId && this.endTimestamp !== null;
+    const keepCurrent =
+      isSameTimer &&
+      Math.abs((this.endTimestamp as number) - endsAt) <=
+        TIMER_SYNC_TOLERANCE_MS;
+
+    this.sessionId = sessionId;
+    this.onExpire = onExpire;
+    if (!keepCurrent) {
+      this.endTimestamp = endsAt;
+    }
+
+    const remaining = this.syncRemaining();
+    logRecovery('TIMER_RECOVERY', isSameTimer ? 'SYNCED' : 'INITIALIZED', {
+      type: 'CALL',
+      sessionId,
+      remainingSeconds: remaining,
+    });
+
+    if (remaining <= 0) {
+      this.clearForegroundInterval();
+      this.removeAppStateListener();
+      this.notifyExpired();
+      return;
+    }
+    if (!this.isRunning()) {
+      this.startForegroundInterval();
+    }
+    this.ensureAppStateListener();
+  }
+
+  isSessionManaged(): boolean {
+    return this.sessionId !== null;
+  }
+
   startCountdown(seconds: number): void {
+    if (this.sessionId) {
+      // The backend deadline outlives screen remounts and renegotiation.
+      return;
+    }
     if (this.endTimestamp !== null && this.intervalId !== null) {
       console.log('[CallTimer] already running');
       return;
@@ -127,6 +192,8 @@ class CallTimerService {
     this.clearForegroundInterval();
     this.removeAppStateListener();
     this.endTimestamp = null;
+    this.sessionId = null;
+    this.onExpire = null;
     console.log('[CallTimer] stop');
   }
 

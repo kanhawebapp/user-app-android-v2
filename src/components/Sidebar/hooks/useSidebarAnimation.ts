@@ -12,7 +12,7 @@ export const useSidebarAnimation = (visible: boolean) => {
   const [shouldRender, setShouldRender] = useState(visible);
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
-console.log('visible>>', visible);
+  // console.log('visible>>', visible);
   useEffect(() => {
     if (visible) {
       setShouldRender(true);

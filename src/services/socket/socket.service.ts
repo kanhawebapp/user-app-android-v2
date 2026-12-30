@@ -11,6 +11,7 @@ import {
   isCallSessionActive,
   resetCallReadyFlag,
 } from '../call/call.queue';
+import {logRecovery} from '../session/recovery.utils';
 
 export interface SocketServiceState {
   socket: Socket<ServerToClientEvents, ClientToServerEvents> | null;
@@ -83,6 +84,14 @@ class SocketService {
   private listenersRegistered: boolean = false;
   private chatAcceptedHandled: boolean = false;
   private globalHandlers: Array<[string, (...args: any[]) => void]> = [];
+  private connectListeners = new Set<
+    (socket: Socket<ServerToClientEvents, ClientToServerEvents>) => void
+  >();
+  // Room membership belongs to one server-side connection (socket.id).
+  private joinedRooms: Record<
+    'chat' | 'call',
+    {roomId: string; socketId: string} | null
+  > = {chat: null, call: null};
 
   setSocket(socket: Socket<ServerToClientEvents, ClientToServerEvents>) {
     this.socket = socket;
@@ -482,6 +491,8 @@ console.log('[SocketService] queue_position event received:', data);
           return;
         }
 
+        store.bufferLiveMessage?.(roomId, data);
+
         const messageId =
           data?.msg_id || data?.id || data?.messageId || `msg_${Date.now()}`;
         let messageText = data?.message;
@@ -687,9 +698,17 @@ console.log('[SocketService] queue_position event received:', data);
         this.connecting = false;
         this.registerGlobalListeners(socket);
         useChatStore.getState().flushPendingChatCompletion();
+        this.rejoinActiveChatRoom();
         if (this.connectCallback) {
           this.connectCallback(socket);
         }
+        this.connectListeners.forEach(listener => {
+          try {
+            listener(socket);
+          } catch (error) {
+            console.log('[SocketService] Connect listener failed:', error);
+          }
+        });
         resolve(socket);
       });
 
@@ -701,12 +720,148 @@ console.log('[SocketService] queue_position event received:', data);
 
       socket.on('disconnect', (reason: string) => {
         console.log('[SocketService] Disconnected:', reason);
+        if (this.socket === socket) {
+          this.joinedRooms = {chat: null, call: null};
+        }
         this.connected = false;
         this.listenersRegistered = false;
         this.chatAcceptedHandled = false;
         resetCallReadyFlag();
       });
     });
+  }
+
+  /**
+   * Returns the shared socket once connected, reusing an existing instance
+   * that is reconnecting. Resolves null if it is not connected in time.
+   */
+  ensureConnected(
+    timeoutMs: number = 10000,
+  ): Promise<Socket<ServerToClientEvents, ClientToServerEvents> | null> {
+    if (this.socket?.connected) {
+      this.registerGlobalListeners(this.socket);
+      return Promise.resolve(this.socket);
+    }
+
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = (
+        socket: Socket<ServerToClientEvents, ClientToServerEvents> | null,
+      ) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        unsubscribe();
+        resolve(socket);
+      };
+      const unsubscribe = this.addConnectListener(socket => finish(socket));
+      const timer = setTimeout(() => finish(null), timeoutMs);
+
+      if (this.socket) {
+        this.socket.connect();
+      } else {
+        this.connectAndWait().then(
+          socket => finish(socket),
+          () => {
+            // Socket.IO keeps retrying on the same instance.
+          },
+        );
+      }
+    });
+  }
+
+  addConnectListener(
+    listener: (
+      socket: Socket<ServerToClientEvents, ClientToServerEvents>,
+    ) => void,
+  ): () => void {
+    this.connectListeners.add(listener);
+    return () => {
+      this.connectListeners.delete(listener);
+    };
+  }
+
+  isRoomJoined(kind: 'chat' | 'call', roomId: string): boolean {
+    const joined = this.joinedRooms[kind];
+    return (
+      !!this.socket?.connected &&
+      joined?.roomId === roomId &&
+      joined.socketId === this.socket.id
+    );
+  }
+
+  markRoomJoined(kind: 'chat' | 'call', roomId: string) {
+    if (this.socket?.connected && this.socket.id) {
+      this.joinedRooms[kind] = {roomId: String(roomId), socketId: this.socket.id};
+    }
+  }
+
+  clearRoomMembership(kind: 'chat' | 'call') {
+    this.joinedRooms[kind] = null;
+  }
+
+  /**
+   * Joins an active chat room once per connection. The server sends no
+   * acknowledgement for joinChat, so true only means the join was sent.
+   */
+  joinChatRoom(roomId: string, userId?: string | null): boolean {
+    if (!roomId || !this.socket?.connected) {
+      return false;
+    }
+    if (this.isRoomJoined('chat', roomId)) {
+      return true;
+    }
+    const emitted = this.emit(SOCKET_EVENTS.JOIN_CHAT, {
+      room_id: roomId,
+      username: 'customer',
+      joinpersonid: userId || 'unknown',
+    });
+    if (emitted) {
+      this.markRoomJoined('chat', roomId);
+      const session = useChatStore.getState().activeSession;
+      if (session?.roomId === roomId) {
+        logRecovery('CHAT_RECOVERY', 'ROOM_REJOIN', {
+          roomId,
+          sessionId: session.sessionId,
+          socketId: this.socket.id,
+        });
+      }
+    }
+    return emitted;
+  }
+
+  /** Rejoins an existing call room. `force` repeats join_call on retries. */
+  joinCallRoom(roomId: string, force: boolean = false): boolean {
+    if (!roomId || !this.socket?.connected) {
+      return false;
+    }
+    if (!force && this.isRoomJoined('call', roomId)) {
+      return true;
+    }
+    const emitted = this.emit(SOCKET_EVENTS.JOIN_CALL, {roomId});
+    if (emitted) {
+      this.markRoomJoined('call', roomId);
+      logRecovery('CALL_RECOVERY', 'ROOM_REJOIN', {
+        roomId,
+        socketId: this.socket.id,
+      });
+    }
+    return emitted;
+  }
+
+  /** Keeps room membership alive across reconnects without ChatScreen. */
+  private rejoinActiveChatRoom() {
+    const {chatStatus, roomId, userPayload, activeSession} =
+      useChatStore.getState();
+    if (chatStatus !== 'active' || !roomId) {
+      return;
+    }
+    const userId = activeSession?.userId || userPayload?.user_id;
+    if (userId) {
+      this.joinChatRoom(String(roomId), userId);
+    }
   }
 
   setConnectCallback(
@@ -771,6 +926,7 @@ console.log('[SocketService] queue_position event received:', data);
     if (this.socket) {
       this.socket.disconnect();
       this.socket = null;
+      this.joinedRooms = {chat: null, call: null};
       this.connected = false;
       this.connecting = false;
       this.listenersRegistered = false;

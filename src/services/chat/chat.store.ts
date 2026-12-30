@@ -7,6 +7,27 @@ import type {
 } from '../socket/socket.types';
 import { socketService } from '../socket/socket.service';
 import { SOCKET_EVENTS } from '../socket/socket.events';
+import type {ActiveSession} from '../api/activeSession/active-session.types';
+import type {ChatRoomMessage} from '../api/chatMessage/chat-messages.types';
+import type {ChatMessage as LiveChatMessage} from '../../screens/main/chat/types';
+import {
+  logRecovery,
+  TIMER_SYNC_TOLERANCE_MS,
+} from '../session/recovery.utils';
+
+// Ends the chat when the countdown expires while ChatScreen is unmounted.
+let backgroundExpiryHandler: (() => void) | null = null;
+let mountedChatScreens = 0;
+
+export const setChatExpiryHandler = (handler: (() => void) | null) => {
+  backgroundExpiryHandler = handler;
+};
+
+export const setChatScreenMounted = (mounted: boolean) => {
+  mountedChatScreens = Math.max(0, mountedChatScreens + (mounted ? 1 : -1));
+};
+
+export const isChatScreenMounted = () => mountedChatScreens > 0;
 
 const INITIAL_QUEUE_WAIT_SECONDS = 60;
 
@@ -43,6 +64,12 @@ interface ChatState {
   // Recharge state — typed with index signature to avoid inference errors from `any`
   [k: string]: any;
   roomId: string | null;
+  activeSession: ActiveSession | null;
+  chatTimerSessionId: string | null;
+  // Conversation kept across ChatScreen remounts.
+  liveMessages: LiveChatMessage[];
+  liveMessagesRoomId: string | null;
+  bufferedMessages: ChatRoomMessage[];
   messages: ChatMessage[];
   queueData: QueueData | null;
   typingStatus: {isTyping: boolean; senderType: 'user' | 'astrologer'} | null;
@@ -76,6 +103,10 @@ interface ChatState {
   pendingCallCancelled: boolean;
 
   setRoomId: (roomId: string | null) => void;
+  setLiveMessages: (roomId: string, messages: LiveChatMessage[]) => void;
+  bufferLiveMessage: (roomId: string, data: any) => void;
+  takeBufferedMessages: () => ChatRoomMessage[];
+  syncChatTimer: (sessionId: string, endsAt: number) => void;
   setMessages: (messages: ChatMessage[]) => void;
   addMessage: (message: ChatMessage) => void;
   updateMessageStatus: (
@@ -125,6 +156,11 @@ interface ChatState {
 
 const initialState = {
   roomId: null,
+  activeSession: null,
+  chatTimerSessionId: null,
+  liveMessages: [],
+  liveMessagesRoomId: null,
+  bufferedMessages: [],
   messages: [],
   queueData: null,
   typingStatus: null,
@@ -160,6 +196,79 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setRoomId: roomId => set({roomId}),
 
+  setLiveMessages: (roomId, liveMessages) =>
+    set({liveMessagesRoomId: roomId, liveMessages}),
+
+  bufferLiveMessage: (roomId, data) => {
+    if (isChatScreenMounted() || get().chatStatus !== 'active') {
+      return;
+    }
+    const id = data?.msg_id || data?.id || data?.messageId;
+    if (!id) {
+      return;
+    }
+    const state = get();
+    const sameRoom = state.liveMessagesRoomId === roomId;
+    const buffered = sameRoom ? state.bufferedMessages : [];
+    if (buffered.some(msg => msg.msg_id === String(id))) {
+      return;
+    }
+    set({
+      liveMessagesRoomId: roomId,
+      liveMessages: sameRoom ? state.liveMessages : [],
+      bufferedMessages: [
+        ...buffered,
+        {
+          msg_id: String(id),
+          sender: data.sender,
+          message:
+            typeof data.message === 'object'
+              ? data.message?.message
+              : data.message,
+          image: data.image || null,
+          replyTo: data.replyTo || null,
+          time: data.time || data.timestamp || null,
+        },
+      ],
+    });
+  },
+
+  takeBufferedMessages: () => {
+    const {bufferedMessages} = get();
+    if (bufferedMessages.length) {
+      set({bufferedMessages: []});
+    }
+    return bufferedMessages;
+  },
+
+  syncChatTimer: (sessionId, endsAt) => {
+    const state = get();
+    const isSameTimer =
+      state.chatTimerSessionId === sessionId && !!state.chatTimerEndsAt;
+    const keepCurrent =
+      isSameTimer &&
+      Math.abs((state.chatTimerEndsAt as number) - endsAt) <=
+        TIMER_SYNC_TOLERANCE_MS;
+    const nextEndsAt = keepCurrent ? (state.chatTimerEndsAt as number) : endsAt;
+    const timeLeft = getRemainingChatSeconds(nextEndsAt);
+
+    set({
+      chatTimerSessionId: sessionId,
+      chatTimerEndsAt: nextEndsAt,
+      timeLeft,
+      hasSeededChatCountdown: true,
+      isChatTimerStarted: true,
+    });
+    logRecovery('TIMER_RECOVERY', isSameTimer ? 'SYNCED' : 'INITIALIZED', {
+      type: 'CHAT',
+      sessionId,
+      remainingSeconds: timeLeft,
+    });
+    if (timeLeft > 0) {
+      get().startChatTimer();
+    }
+  },
+
   setMessages: messages => set({messages}),
 
   addMessage: message =>
@@ -187,8 +296,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setChatStatus: chatStatus => {
     if (chatStatus === 'waiting' || chatStatus === 'idle') {
+      get().stopChatTimer();
+      socketService.clearRoomMembership('chat');
       set({
         chatStatus,
+        activeSession: null,
+        chatTimerSessionId: null,
+        liveMessages: [],
+        liveMessagesRoomId: null,
+        bufferedMessages: [],
         hasSeededChatCountdown: false,
         hasHandledTimerExpiration: false,
         hasCompletedChat: false,
@@ -196,6 +312,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
         pendingChatCompleted: false,
       });
       return;
+    }
+    if (chatStatus !== 'active' && get().chatStatus === 'active') {
+      get().stopChatTimer();
+      socketService.clearRoomMembership('chat');
     }
     set({chatStatus});
   },
@@ -328,6 +448,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
       return false;
     }
     set({hasHandledTimerExpiration: true});
+    const {chatTimerSessionId, roomId} = get();
+    if (chatTimerSessionId) {
+      logRecovery('TIMER_RECOVERY', 'FINISHED', {
+        type: 'CHAT',
+        sessionId: chatTimerSessionId,
+        roomId,
+      });
+    }
     return true;
   },
 
@@ -361,7 +489,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     if (pendingAutoDisconnect) {
       const emitted = socketService.emit(SOCKET_EVENTS.AUTO_DISCONNECT, {
         room_id: roomId,
-        astroid: userPayload?.astro_id,
+        astroid: userPayload?.astro_id || chatRoom?.astrologerId,
         type: 'chat',
       });
       if (emitted) {
@@ -374,7 +502,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
         queueData?.astrologerId ||
         chatRoom?.astrologerId ||
         userPayload?.astro_id;
-      const userId = userPayload?.user_id || userPayload?.id;
+      const userId =
+        userPayload?.user_id || userPayload?.id || chatRoom?.userId;
       const emitted = socketService.emit(SOCKET_EVENTS.CHAT_COMPLETED, {
         room_id: roomId,
         astroId,
@@ -403,6 +532,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
       if (get().timeLeft !== 0 || chatTimerRef) {
         set({timeLeft: 0, chatTimerRef: null});
+      }
+      if (
+        !isChatScreenMounted() &&
+        get().chatStatus === 'active' &&
+        !get().hasHandledTimerExpiration
+      ) {
+        backgroundExpiryHandler?.();
       }
       return;
     }
@@ -450,6 +586,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   reset: () => {
     get().stopChatTimer();
     get().stopTimer();
+    socketService.clearRoomMembership('chat');
     set(initialState);
   },
 }));

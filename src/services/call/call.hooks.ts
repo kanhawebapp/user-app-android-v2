@@ -399,6 +399,15 @@ import {resetCallReadyFlag} from './call.queue';
 import {callRecordingService} from './call-recording.service';
 import AnalyticsService from '../analytics/AnalyticsService';
 import {logMetaConsultationStarted} from '../meta/MetaAppEvents';
+import {
+  flushDeferredCallEnd,
+  isCallLive,
+  markCallEnding,
+  registerCallController,
+} from './call.recovery';
+
+// useCall is mounted by both QueueBubble and CallScreen.
+let cleanupInFlight: Promise<void> | null = null;
 
 const stopRingbackSafely = () => {
   try {
@@ -475,7 +484,10 @@ export const useCall = () => {
     });
 
     return () => {
-      signalingService.unregisterListeners();
+      // Keep listening for the remote hang-up while the call is still live.
+      if (!isCallLive()) {
+        signalingService.unregisterListeners();
+      }
     };
   }, []);
 
@@ -495,7 +507,10 @@ export const useCall = () => {
     // Prefer speaker during recording so remote WebRTC audio is present in the
     // ambient capture path used for two-way mixing.
     try {
-      webRTCService.toggleSpeaker(true);
+      const recovered = useCallStore.getState().recoveryStatus !== 'idle';
+      webRTCService.toggleSpeaker(
+        recovered ? useCallStore.getState().isSpeakerOn : true,
+      );
     } catch (error) {
       console.log('[Call] toggleSpeaker for recording failed:', error);
     }
@@ -510,7 +525,9 @@ export const useCall = () => {
     );
 
     return () => {
-      stopCountdown();
+      if (!callTimerService.isSessionManaged()) {
+        stopCountdown();
+      }
     };
   }, [status]);
 
@@ -560,10 +577,16 @@ export const useCall = () => {
       console.log('[Call] Cleanup already in progress — skipping duplicate');
       return;
     }
+    if (cleanupInFlight) {
+      callEndedInProgressRef.current = true;
+      await cleanupInFlight;
+      return;
+    }
     callEndedInProgressRef.current = true;
 
     // Snapshot upload meta before store reset
     const recordingMeta = buildRecordingUploadMeta();
+    markCallEnding(recordingMeta.roomId || null);
 
     // Stop the live countdown
     stopCountdown();
@@ -572,23 +595,28 @@ export const useCall = () => {
     // recording is finalized so the last audio is not lost.
     stopRingbackToneOnly();
 
-    try {
-      await callRecordingService.stopAndUpload(recordingMeta);
-    } catch (error) {
-      console.log('[Call] Recording stop/upload error:', error);
-    }
+    cleanupInFlight = (async () => {
+      try {
+        await callRecordingService.stopAndUpload(recordingMeta);
+      } catch (error) {
+        console.log('[Call] Recording stop/upload error:', error);
+      }
 
-    // Now safe to tear down audio session + WebRTC tracks
-    webRTCService.cleanup();
+      // Now safe to tear down audio session + WebRTC tracks
+      webRTCService.cleanup();
 
-    // Fully reset the service store (clears participant, callId, streams, …)
-    useCallStore.getState().reset();
+      // Fully reset the service store (clears participant, callId, streams, …)
+      useCallStore.getState().reset();
 
-    // reset() wipes status back to 'idle', which would prevent the
-    // CallScreen navigation-back effect (keyed on 'ended'/'rejected') from
-    // firing and leave the Call screen mounted on top of the idle screen.
-    // Restore a terminal status so UI + navigation react correctly.
-    useCallStore.setState({status: 'ended'});
+      // reset() wipes status back to 'idle', which would prevent the
+      // CallScreen navigation-back effect (keyed on 'ended'/'rejected') from
+      // firing and leave the Call screen mounted on top of the idle screen.
+      // Restore a terminal status so UI + navigation react correctly.
+      useCallStore.setState({status: 'ended'});
+    })().finally(() => {
+      cleanupInFlight = null;
+    });
+    await cleanupInFlight;
   }, [buildRecordingUploadMeta]);
 
   // ── Rejected ─────────────────────────────────────────────────────────────
@@ -615,6 +643,7 @@ export const useCall = () => {
       try {
         peerJoinedReceived.current = false;
         callEndedInProgressRef.current = false;
+        markCallEnding(null);
         callRecordingService.resetForNewCall();
 
         console.log('[Call Hook] Starting call as caller');
@@ -784,6 +813,7 @@ export const useCall = () => {
           socket.emit('join_call', {
             roomId: normalizedRoomId,
           });
+          socketService.markRoomJoined('call', normalizedRoomId);
 
           console.log('[SOCKET EMIT] join_call emitted', normalizedRoomId);
         };
@@ -929,6 +959,24 @@ export const useCall = () => {
     },
     [performCallCleanup, status],
   );
+
+  // Lets recovery end the call through this hook's existing flow.
+  const endCallRef = useRef(endCall);
+  endCallRef.current = endCall;
+  useEffect(() => {
+    const unregister = registerCallController({
+      endCall: args => {
+        callEndedInProgressRef.current = false;
+        return endCallRef.current(args);
+      },
+      cleanupCall: () => {
+        callEndedInProgressRef.current = false;
+        return performCallCleanup();
+      },
+    });
+    flushDeferredCallEnd();
+    return unregister;
+  }, [performCallCleanup]);
 
   const toggleMute = useCallback(() => {
     const muted = webRTCService.toggleMute();

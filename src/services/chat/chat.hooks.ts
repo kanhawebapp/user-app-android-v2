@@ -290,6 +290,83 @@ export const useTypingIndicator = () => {
 //   });
 // };
 
+const completeActiveChat = (): boolean => {
+  const store = useChatStore.getState();
+
+  const currentRoomId = store.roomId;
+  const astroId =
+    store.queueData?.astrologerId ||
+    store.chatRoom?.astrologerId ||
+    store.userPayload?.astro_id;
+
+  const userId = store.userPayload?.user_id ||
+    store.userPayload?.id ||
+    store.chatRoom?.userId;
+
+  if (!currentRoomId) {
+    console.warn('[ChatActions] No roomId to complete');
+    return false;
+  }
+
+  if (!store.beginChatCompletion()) {
+    store.flushPendingChatCompletion();
+    return true;
+  }
+
+  console.log('[ChatActions] Completing chat:', {
+    room_id: currentRoomId,
+    astroId,
+    userId,
+  });
+
+  AnalyticsService.logChatCompleted(
+    typeof astroId === 'string' ? astroId : '',
+    currentRoomId,
+  );
+
+  // LOCAL CLEANUP FIRST
+  store.setChatStatus('completed');
+  store.stopTimer();
+  store.clearQueue();
+
+  // MAIN EVENT
+  const completed = socketService.emit(SOCKET_EVENTS.CHAT_COMPLETED, {
+    room_id: currentRoomId,
+    astroId,
+    userId,
+  });
+
+  // OPTIONAL ROOM LEAVE
+  socketService.emit(SOCKET_EVENTS.LEAVE_CHAT, {
+    room_id: currentRoomId,
+  });
+
+  if (!completed) {
+    store.setPendingChatCompleted(true);
+  }
+
+  return true;
+};
+
+/** Ends the active chat once when its countdown reaches zero. */
+export const expireActiveChat = (): boolean => {
+  const store = useChatStore.getState();
+  if (store.chatStatus !== 'active' || !store.markTimerExpirationHandled()) {
+    return false;
+  }
+  const emitted = socketService.emit(SOCKET_EVENTS.AUTO_DISCONNECT, {
+    room_id: store.roomId,
+    astroid: store.userPayload?.astro_id || store.chatRoom?.astrologerId,
+    type: 'chat',
+  });
+  console.log('[ChatTimer] Chat timer expired, AUTO_DISCONNECT emitted:', emitted);
+  if (!emitted) {
+    store.setPendingAutoDisconnect(true);
+  }
+  store.stopChatTimer();
+  return completeActiveChat();
+};
+
 export const useChatActions = () => {
   const { roomId } = useChatStore();
 
@@ -360,61 +437,7 @@ export const useChatActions = () => {
 
   // }, [roomId]);
 
-  const completeChat = useCallback((): boolean => {
-    const store = useChatStore.getState();
-
-    const currentRoomId = store.roomId;
-    const astroId =
-      store.queueData?.astrologerId ||
-      store.chatRoom?.astrologerId ||
-      store.userPayload?.astro_id;
-
-    const userId = store.userPayload?.user_id || store.userPayload?.id;
-
-    if (!currentRoomId) {
-      console.warn('[ChatActions] No roomId to complete');
-      return false;
-    }
-
-    if (!store.beginChatCompletion()) {
-      store.flushPendingChatCompletion();
-      return true;
-    }
-
-    console.log('[ChatActions] Completing chat:', {
-      room_id: currentRoomId,
-      astroId,
-      userId,
-    });
-
-    AnalyticsService.logChatCompleted(
-      typeof astroId === 'string' ? astroId : '',
-      currentRoomId,
-    );
-
-    // LOCAL CLEANUP FIRST
-    store.setChatStatus('completed');
-    store.stopTimer();
-    store.clearQueue();
-
-    // MAIN EVENT
-    const completed = socketService.emit(SOCKET_EVENTS.CHAT_COMPLETED, {
-      room_id: currentRoomId,
-      astroId,
-      userId,
-    });
-
-    // OPTIONAL ROOM LEAVE
-    socketService.emit(SOCKET_EVENTS.LEAVE_CHAT, {
-      room_id: currentRoomId,
-    });
-
-    if (!completed) {
-      store.setPendingChatCompleted(true);
-    }
-
-    return true;
-  }, []);
+  const completeChat = useCallback(completeActiveChat, []);
 
   return {
     joinChat,

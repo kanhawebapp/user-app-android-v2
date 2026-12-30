@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { ChatMessage, ReplyToData } from '../types';
 import { ChatRoomMessage } from '../../../../services/api/chatMessage/chat-messages.types';
+import { useChatStore } from '../../../../services/chat/chat.store';
+import { socketService } from '../../../../services/socket/socket.service';
 import {
   mapRoomMessageToChatMessage,
   mergeHistoryMessages,
@@ -40,12 +42,36 @@ export const useChatMessages = ({
   astrologerName,
   chatStatus,
 }: UseChatMessagesProps) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    const store = useChatStore.getState();
+    if (!roomId || store.liveMessagesRoomId !== roomId) {
+      return [];
+    }
+    const buffered = store.bufferedMessages
+      .map(mapRoomMessageToChatMessage)
+      .filter((msg): msg is ChatMessage => msg !== null);
+    const restored = store.liveMessages.map(msg =>
+      msg.status === 'sending' ? { ...msg, status: 'sent' as const } : msg,
+    );
+    return mergeHistoryMessages(restored, buffered);
+  });
   const [inputText, setInputText] = useState('');
   const [replyTo, setReplyTo] = useState<ReplyToData | null>(null);
   const [isTyping, setIsTyping] = useState(false);
 
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    useChatStore.getState().takeBufferedMessages();
+  }, []);
+
+  // Keep the conversation available if ChatScreen is remounted.
+  useEffect(() => {
+    const store = useChatStore.getState();
+    if (roomId && messages.length > 0 && store.roomId === roomId) {
+      store.setLiveMessages(roomId, messages);
+    }
+  }, [messages, roomId]);
 
   // Add a message to the list
   const addMessage = useCallback((message: ChatMessage) => {
@@ -91,7 +117,7 @@ export const useChatMessages = ({
           status: 'delivered' as const,
         }),
       );
-      setMessages(greetingMessages);
+      setMessages(prev => (prev.length === 0 ? greetingMessages : prev));
     }
   }, [messages.length, chatStatus]);
 
@@ -128,7 +154,8 @@ export const useChatMessages = ({
 
   const sendMessage = useCallback(
     (payload: { text?: string; image?: string | null }) => {
-      if (!roomId || !userId || !socket) {
+      const activeSocket: any = socketService.getSocket() || socket;
+      if (!roomId || !userId || !activeSocket) {
         return;
       }
 
@@ -196,12 +223,14 @@ export const useChatMessages = ({
       //   replyTo,
       // });
       console.log('Emitting send_message with payload:', payloadToSend);
-      socket.emit('send_message', payloadToSend);
+      activeSocket.emit('send_message', payloadToSend);
 
       setTimeout(() => {
         setMessages(prev =>
           prev.map(msg =>
-            msg.id === messageId ? { ...msg, status: 'sent' } : msg,
+            msg.id === messageId && msg.status === 'sending'
+              ? { ...msg, status: 'sent' }
+              : msg,
           ),
         );
       }, 500);

@@ -70,7 +70,7 @@ export const QueueBubble: React.FC<QueueBubbleProps> = () => {
   const shouldShow = isCallQueue || isChatQueue;
   const queueData = isCallQueue ? callQueueData : chatQueueData;
   const queueTimeLeft = isCallQueue ? callQueueTimeLeft : chatQueueTimeLeft;
-  console.log('queueTimeLeft>>>>', queueTimeLeft);
+  // console.log('queueTimeLeft>>>>', queueTimeLeft);
   const [isExpanded, setIsExpanded] = useState(false);
 
   /*

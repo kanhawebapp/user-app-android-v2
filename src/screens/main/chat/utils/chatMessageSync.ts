@@ -122,6 +122,16 @@ export const mergeHistoryMessages = (
     }
   });
 
+  // A local message found in server history has reached the server.
+  const needsConfirmation = (msg: ChatMessage) =>
+    (msg.status === 'sending' || msg.status === 'sent') &&
+    serverTimeById.has(msg.id);
+  if (current.some(needsConfirmation)) {
+    current = current.map(msg =>
+      needsConfirmation(msg) ? {...msg, status: 'delivered' as const} : msg,
+    );
+  }
+
   if (additions.length === 0) {
     return current;
   }

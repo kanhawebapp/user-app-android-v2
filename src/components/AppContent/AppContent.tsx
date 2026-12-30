@@ -17,6 +17,7 @@ import {useInAppUpdate} from '../../hooks/useInAppUpdate';
 import {setNavigator} from '../../services/navigation/NavigationService';
 import {useCallStore} from '../../services/call/call.store';
 import {useChatStore} from '../../services/chat/chat.store';
+import {useActiveSessionRecovery} from '../../hooks/useActiveSessionRecovery';
 
 const PrivacyPolicyScreen = lazy(() =>
   import('../../screens/legal/PrivacyPolicyScreen').then(module => ({
@@ -572,6 +573,19 @@ const AnimatedAppContent: React.FC<AnimatedAppContentProps> = ({
       setNavigator(navigationRef.current);
     }
   }, []);
+
+  useActiveSessionRecovery(isLoggedIn);
+
+  // A recovered session needs the main stack, which this overlay replaces.
+  const needsMainStack = useChatStore(
+    state => state.shouldNavigateToChat && !!state.activeSession,
+  );
+  const hasRecoveredCall = useCallStore(state => !!state.activeSession);
+  React.useEffect(() => {
+    if (needsMainStack || hasRecoveredCall) {
+      setShowAstrologerList(false);
+    }
+  }, [needsMainStack, hasRecoveredCall]);
 
   // Navigate to CallScreen when global call queue resolves to calling
   React.useEffect(() => {

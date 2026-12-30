@@ -2,6 +2,8 @@ import {useCallback, useEffect, useRef} from 'react';
 import {AppState, AppStateStatus} from 'react-native';
 import {getChatMessagesByRoomId} from '../../../../services/api/chatMessage/chat-messages.api';
 import {ChatRoomMessage} from '../../../../services/api/chatMessage/chat-messages.types';
+import {useChatStore} from '../../../../services/chat/chat.store';
+import {logRecovery} from '../../../../services/session/recovery.utils';
 
 interface UseChatHistorySyncProps {
   roomId: string;
@@ -67,10 +69,27 @@ export const useChatHistorySync = ({
       refetchQueuedRef.current = false;
 
       let failed = false;
+      const session = useChatStore.getState().activeSession;
+      const sessionId =
+        session?.roomId === targetRoom ? session.sessionId : null;
+      if (sessionId) {
+        logRecovery('CHAT_RECOVERY', 'HISTORY_FETCH', {
+          roomId: targetRoom,
+          sessionId,
+          attempt,
+        });
+      }
       try {
         const history = await getChatMessagesByRoomId(targetRoom);
         if (activeRoomRef.current === targetRoom) {
           onHistoryRef.current(history);
+          if (sessionId) {
+            logRecovery('CHAT_RECOVERY', 'MESSAGES_RESTORED', {
+              roomId: targetRoom,
+              sessionId,
+              count: history.length,
+            });
+          }
         }
       } catch (error: any) {
         failed = true;

@@ -11,21 +11,32 @@ export interface SignalingCallbacks {
 class SignalingService {
   private callbacks: SignalingCallbacks | null = null;
   private isRegistered = false;
+  private boundSocket: unknown = null;
 
   registerCallbacks(callbacks: SignalingCallbacks) {
     this.callbacks = callbacks;
     this.registerSocketListeners();
   }
 
-  private registerSocketListeners() {
-    if (this.isRegistered) {
-      return;
+  /** Binds listeners to the current socket, keeping existing callbacks. */
+  ensureListeners(fallback?: SignalingCallbacks) {
+    if (!this.callbacks && fallback) {
+      this.callbacks = fallback;
     }
+    if (this.callbacks) {
+      this.registerSocketListeners();
+    }
+  }
 
+  private registerSocketListeners() {
     const socket = socketService.getSocket();
     if (!socket) {
       return;
     }
+    if (this.isRegistered && this.boundSocket === socket) {
+      return;
+    }
+    this.boundSocket = socket;
 
     // Clean up legacy WebRTC events
     socket.off('webrtc_call_accepted');
@@ -102,6 +113,7 @@ class SignalingService {
     socket.off('call_cancel_by_astrologer');
 
     this.isRegistered = false;
+    this.boundSocket = null;
   }
 
   initiateCall(data: CallRequestData): void {

@@ -19,7 +19,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../../theme';
 import { useAuthStore } from '../../../stores/auth.store';
-import { useChatStore } from '../../../services/chat/chat.store';
+import {
+  useChatStore,
+  setChatScreenMounted,
+} from '../../../services/chat/chat.store';
+import { notifySessionScreenLeft } from '../../../services/session/activeSessionRecovery';
 import { API_BASE_URL } from '../../../constants/api.constants';
 import { socketService } from '../../../services/socket/socket.service';
 import { SOCKET_EVENTS } from '../../../services/socket/socket.events';
@@ -96,6 +100,8 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
   );
 
   const roomId = storeRoomId || '';
+  const activeSession = useChatStore(state => state.activeSession);
+  const userId = user?.id || activeSession?.userId || chatRoom?.userId || undefined;
   const astrologerName =
     chatRoom?.astrologerName || propAstrologerName || 'Astrologer';
   const astrologerImage = propAstrologerImage
@@ -121,6 +127,14 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
   // Socket instance
   const socket = socketService.getSocket();
 
+  useEffect(() => {
+    setChatScreenMounted(true);
+    return () => {
+      setChatScreenMounted(false);
+      notifySessionScreenLeft('CHAT');
+    };
+  }, []);
+
   // Message state and actions
   const {
     messages,
@@ -137,7 +151,7 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
   } = useChatMessages({
     socket,
     roomId,
-    userId: user?.id,
+    userId,
     astrologerId: chatRoom?.astrologerId,
     astrologerName,
     chatStatus,
@@ -228,7 +242,7 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
     timeLeft,
     socket,
     roomId,
-    userId: user?.id,
+    userId,
     hasShownRecharge,
     setHasShownRecharge,
     setShowRechargeModal: setRechargeModal,
@@ -243,7 +257,7 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
   // Socket event listeners
   useChatSocket({
     roomId,
-    userId: user?.id,
+    userId,
     onReceiveMessage: addMessage,
     onTyping: setIsTyping,
     onChatCompleted: () => {
@@ -287,7 +301,7 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
 
     const emitted = socketService.emit(SOCKET_EVENTS.AUTO_DISCONNECT, {
       room_id: roomId,
-      astroid: userPayload?.astro_id,
+      astroid: userPayload?.astro_id || chatRoom?.astrologerId,
       type: 'chat',
     });
     console.log(
@@ -307,6 +321,7 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
     chatStatus,
     roomId,
     userPayload,
+    chatRoom,
     markTimerExpirationHandled,
     setPendingAutoDisconnect,
     handleEndChat,

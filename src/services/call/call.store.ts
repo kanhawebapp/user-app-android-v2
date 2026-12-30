@@ -2,8 +2,18 @@ import {create} from 'zustand';
 import {CallState, CallParticipant} from './call.types';
 import {QueueData} from '../socket/socket.types';
 import {MediaStream} from 'react-native-webrtc';
+import type {ActiveSession} from '../api/activeSession/active-session.types';
+
+export type CallRecoveryStatus =
+  | 'idle'
+  | 'connecting'
+  | 'connected'
+  | 'failed';
 
 interface CallStore extends CallState {
+  activeSession: ActiveSession | null;
+  /** 'idle' for calls that never went through recovery. */
+  recoveryStatus: CallRecoveryStatus;
   // Independent call-queue state (mirrors chatStore.queueData / queueTimeLeft)
   queueData: QueueData | null;
   queueTimeLeft: number;
@@ -37,12 +47,16 @@ interface CallStore extends CallState {
 }
 
 const initialState: CallState & {
+  activeSession: ActiveSession | null;
+  recoveryStatus: CallRecoveryStatus;
   queueData: QueueData | null;
   queueTimeLeft: number;
   queueTimerRef: NodeJS.Timeout | null;
   shouldNavigateToCall: boolean;
   pendingCallCancelled: boolean;
 } = {
+  activeSession: null,
+  recoveryStatus: 'idle',
   callId: null,
   callerId: null,
   calleeId: null,

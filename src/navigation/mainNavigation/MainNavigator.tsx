@@ -226,6 +226,25 @@ const MainNavigator: React.FC<MainNavigatorProps> = ({
     'chat_history',
     'my_following',
   ];
+  // Recovered chats must not stay hidden behind other overlays.
+  useEffect(() => {
+    if (
+      shouldNavigateToChat &&
+      chatRoomId &&
+      useChatStore.getState().activeSession
+    ) {
+      setSidebarScreen(null);
+      handleSidebarClose();
+      setIsNotificationVisible(false);
+      setIsSendGiftScreenVisible(false);
+      setSendGiftScreenParams(null);
+      setHealingScreen(null);
+      setHealingSelectedService(null);
+      setIsBlogListingVisible(false);
+      setLiveStreamParams(null);
+    }
+  }, [shouldNavigateToChat, chatRoomId, setSidebarScreen, handleSidebarClose]);
+
   const handleMenuItemPress = useCallback(
     (item: any) => {
       if (
