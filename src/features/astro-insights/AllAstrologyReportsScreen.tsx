@@ -8,7 +8,9 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import {useNavigation} from '@react-navigation/native';
+import type {RootStackParamList} from '../../components/AppContent/AppContent';
+import {canOpenMini} from './miniHoroscope';
+import {NavigationProp, useNavigation} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Icon} from '../../components/Icon';
 import {Button} from '../../components/Button';
@@ -43,7 +45,7 @@ const gap = 12;
 const padding = 16;
 
 export default function AllAstrologyReportsScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const {fontScale} = useWindowDimensions();
   const [width, setWidth] = useState(0);
@@ -176,9 +178,18 @@ export default function AllAstrologyReportsScreen() {
                 ₹{Number(item.price).toLocaleString('en-IN')}
               </Text>
               <Pressable
-                disabled
+                disabled={!canOpenMini(item)}
                 accessibilityRole="button"
-                accessibilityState={{disabled: true}}
+                accessibilityLabel={`View Details for ${item.name}`}
+                accessibilityState={{disabled: !canOpenMini(item)}}
+                onPress={() => {
+                  if (canOpenMini(item)) {
+                    navigation.navigate('MiniHoroscope', {
+                      productId: item.id,
+                      product: item,
+                    });
+                  }
+                }}
                 style={[styles.button, {height: buttonHeight}]}>
                 <Text
                   allowFontScaling

@@ -437,6 +437,7 @@ export const PlaceOfBirthInput: React.FC<any> = ({
   onChangeText,
   error,
   placeholder = 'Select birth place',
+  inputStyle,
 }) => {
   const theme = useTheme();
   const colors = theme.colors;
@@ -505,7 +506,7 @@ export const PlaceOfBirthInput: React.FC<any> = ({
         item => item.name.toLowerCase() === query.toLowerCase(),
       );
 
-      let finalResults = results;
+      let finalResults: {name: string; isCustom?: boolean}[] = results;
 
       if (!exactMatch) {
         finalResults = [
@@ -558,7 +559,7 @@ export const PlaceOfBirthInput: React.FC<any> = ({
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, {color: colors.text.primary}]}>
+      <Text style={[styles.label, {color: inputStyle?.color ?? colors.text.primary}]}>
         Place of Birth <Text style={{color: colors.error.main}}>*</Text>
       </Text>
 
@@ -569,10 +570,16 @@ export const PlaceOfBirthInput: React.FC<any> = ({
             backgroundColor: colors.background.secondary,
             borderColor: error ? colors.error.main : colors.border.light,
           },
+          inputStyle,
         ]}
         onPress={() => setShowPicker(true)}>
         {value ? (
-          <Text style={[styles.valueText, {color: colors.text.primary}]}>
+          <Text
+            style={[
+              styles.valueText,
+              {color: inputStyle?.color ?? colors.text.primary},
+              inputStyle && {flex: 1},
+            ]}>
             {value}
           </Text>
         ) : (
@@ -583,7 +590,7 @@ export const PlaceOfBirthInput: React.FC<any> = ({
         <FontAwesome6
           name="location-dot"
           size={18}
-          color={colors.primary.main}
+          color={inputStyle?.color ?? colors.primary.main}
         />
       </TouchableOpacity>
 
@@ -593,7 +600,11 @@ export const PlaceOfBirthInput: React.FC<any> = ({
         </Text>
       )}
 
-      <Modal visible={showPicker} transparent animationType="slide">
+      <Modal
+        visible={showPicker}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowPicker(false)}>
         <View style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}

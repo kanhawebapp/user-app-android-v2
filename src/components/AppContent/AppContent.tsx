@@ -221,6 +221,10 @@ const HoroscopeDetailsScreen = lazy(() =>
   ),
 );
 
+const MiniHoroscopeScreen = lazy(
+  () => import('../../features/astro-insights/MiniHoroscopeScreen'),
+);
+
 const AllAstrologyReportsScreen = lazy(
   () => import('../../features/astro-insights/AllAstrologyReportsScreen'),
 );
@@ -264,6 +268,10 @@ export type RootStackParamList = {
   Horoscope: undefined;
   HoroscopeDetails: {zodiacName?: string};
   AllAstrologyReports: undefined;
+  MiniHoroscope: {
+    productId: import('../../features/astro-insights/products').ReportProduct['id'];
+    product: import('../../features/astro-insights/products').ReportProduct;
+  };
   PujaServiceDetails: {slug: string};
   KundliCards: {
     result?: any;
@@ -713,6 +721,10 @@ const AnimatedAppContent: React.FC<AnimatedAppContentProps> = ({
           <Stack.Screen
             name="HoroscopeDetails"
             component={HoroscopeDetailsScreen}
+          />
+          <Stack.Screen
+            name="MiniHoroscope"
+            component={MiniHoroscopeScreen}
           />
           <Stack.Screen
             name="AllAstrologyReports"

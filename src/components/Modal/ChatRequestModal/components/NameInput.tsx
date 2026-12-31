@@ -6,11 +6,13 @@ interface NameInputProps {
   value: string;
   onChangeText: (text: string) => void;
   error?: string;
+  inputStyle?: import('react-native').TextStyle;
 }
 
 export const NameInput: React.FC<NameInputProps> = ({
   value,
   onChangeText,
+  inputStyle,
   error,
 }) => {
   const theme = useTheme();
@@ -18,7 +20,7 @@ export const NameInput: React.FC<NameInputProps> = ({
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, {color: colors.text.primary}]}>
+      <Text style={[styles.label, {color: inputStyle?.color ?? colors.text.primary}]}>
         Name <Text style={{color: colors.error.main}}>*</Text>
       </Text>
       <TextInput
@@ -29,6 +31,7 @@ export const NameInput: React.FC<NameInputProps> = ({
             color: colors.text.primary,
             borderColor: error ? colors.error.main : colors.border.light,
           },
+          inputStyle,
         ]}
         placeholder="Enter your name"
         placeholderTextColor={colors.text.tertiary}
