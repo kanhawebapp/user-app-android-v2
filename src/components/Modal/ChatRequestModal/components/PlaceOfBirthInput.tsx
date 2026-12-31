@@ -370,7 +370,7 @@
 //   placeText: {fontSize: 14},
 // });
 
-import React, {useState, useCallback, useMemo, useEffect} from 'react';
+import React, {useState, useCallback, useEffect} from 'react';
 import {
   View,
   Text,
@@ -438,6 +438,7 @@ export const PlaceOfBirthInput: React.FC<any> = ({
   error,
   placeholder = 'Select birth place',
   inputStyle,
+  suggestionsOnly = false,
 }) => {
   const theme = useTheme();
   const colors = theme.colors;
@@ -508,7 +509,7 @@ export const PlaceOfBirthInput: React.FC<any> = ({
 
       let finalResults: {name: string; isCustom?: boolean}[] = results;
 
-      if (!exactMatch) {
+      if (!suggestionsOnly && !exactMatch) {
         finalResults = [
           {
             name: `Use "${searchQuery}"`,
@@ -523,7 +524,7 @@ export const PlaceOfBirthInput: React.FC<any> = ({
     }, 400); // debounce
 
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, suggestionsOnly]);
 
   const handleClear = useCallback(() => {
     onChangeText('');
@@ -548,8 +549,8 @@ export const PlaceOfBirthInput: React.FC<any> = ({
             styles.placeText,
             {
               color: isCustom ? colors.primary.main : colors.text.primary,
-              fontWeight: isCustom ? '600' : '400',
             },
+            isCustom ? styles.custom : styles.regular,
           ]}>
           {item.name}
         </Text>
@@ -558,9 +559,14 @@ export const PlaceOfBirthInput: React.FC<any> = ({
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={[styles.label, {color: inputStyle?.color ?? colors.text.primary}]}>
-        Place of Birth <Text style={{color: colors.error.main}}>*</Text>
+    <View style={suggestionsOnly ? undefined : styles.container}>
+      <Text
+        style={[
+          styles.label,
+          {color: inputStyle?.color ?? colors.text.primary},
+        ]}>
+        {suggestionsOnly ? 'Birth Place' : 'Place of Birth'}{' '}
+        <Text style={{color: colors.error.main}}>*</Text>
       </Text>
 
       <TouchableOpacity
@@ -578,12 +584,18 @@ export const PlaceOfBirthInput: React.FC<any> = ({
             style={[
               styles.valueText,
               {color: inputStyle?.color ?? colors.text.primary},
-              inputStyle && {flex: 1},
+              inputStyle && styles.grow,
+              suggestionsOnly && styles.compact,
             ]}>
             {value}
           </Text>
         ) : (
-          <Text style={[styles.placeholder, {color: colors.text.tertiary}]}>
+          <Text
+            style={[
+              styles.placeholder,
+              {color: colors.text.tertiary},
+              suggestionsOnly && styles.compact,
+            ]}>
             {placeholder}
           </Text>
         )}
@@ -624,7 +636,7 @@ export const PlaceOfBirthInput: React.FC<any> = ({
               <Text style={[styles.modalTitle, {color: colors.text.primary}]}>
                 Select Birth Place
               </Text>
-              <View style={{width: 40}} />
+              <View style={styles.spacer} />
             </View>
 
             {/* SEARCH */}
@@ -661,10 +673,7 @@ export const PlaceOfBirthInput: React.FC<any> = ({
               <View style={styles.loaderContainer}>
                 <ActivityIndicator size="small" color={colors.primary.main} />
                 <Text
-                  style={{
-                    color: colors.text.secondary,
-                    marginTop: 8,
-                  }}>
+                  style={[styles.loadingText, {color: colors.text.secondary}]}>
                   Searching places...
                 </Text>
               </View>
@@ -677,6 +686,13 @@ export const PlaceOfBirthInput: React.FC<any> = ({
             /> */}
             {!loading && (
               <FlatList
+                ListEmptyComponent={
+                  suggestionsOnly && searchQuery.trim() ? (
+                    <Text style={{color: colors.text.secondary}}>
+                      No matching city. Try another spelling.
+                    </Text>
+                  ) : null
+                }
                 data={filteredPlaces || []}
                 keyExtractor={(item, index) => index.toString()}
                 renderItem={renderItem}
@@ -693,6 +709,12 @@ export const PlaceOfBirthInput: React.FC<any> = ({
 const styles = StyleSheet.create({
   container: {marginBottom: 16},
   label: {fontSize: 14, marginBottom: 10},
+  compact: {fontSize: 14, flexShrink: 1},
+  custom: {fontWeight: '600'},
+  regular: {fontWeight: '400'},
+  grow: {flex: 1},
+  spacer: {width: 40},
+  loadingText: {marginTop: 8},
 
   input: {
     height: 52,

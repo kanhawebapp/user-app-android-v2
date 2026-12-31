@@ -57,11 +57,21 @@ export const REPORT_CONFIG = {
     'Your Professional Horoscope',
     'Provide your birth date, time and place for your professional horoscope.',
   ),
-  MATCHMAKING: presentation(
-    'Two Birth Charts, One Match',
-    'Enter each partner’s birth details separately, using the local time at each birthplace.',
-    {formHeading: 'Enter Both Partners’ Birth Details'},
-  ),
+  MATCHMAKING: {
+    code: 'MATCHMAKING',
+    name: 'Match Making Report',
+    heading: 'Personalized Kundli Match Making Report',
+    badge: 'Compatibility & Marriage Astrology',
+    formHeading: "Enter Both Partners' Birth Details",
+    formDescription:
+      'Provide accurate birth details of both partners to receive a comprehensive Kundli matching analysis.',
+    buttonText: 'REVIEW MATCH DETAILS',
+    modalHeading: 'Your Premium Kundli Match Making Report',
+    showChartStyle: true,
+    showLanguage: true,
+    showVarshaphalYear: false,
+    chartStyle: 'north_indian',
+  } as const,
   PREKUNDALIREPORT: presentation(
     'Your Personal Vedic Kundali',
     'Enter your birth details and choose your preferred Kundali chart style.',

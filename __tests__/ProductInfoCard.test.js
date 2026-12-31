@@ -24,7 +24,7 @@ test.each(Object.entries(REPORT_CONFIG))(
       .map(node => React.Children.toArray(node.props.children).join(''));
     expect(lines).toEqual([
       config.badge,
-      'Personalized Sample Report',
+      config.heading ?? 'Personalized Sample Report',
       product.description,
       expect.stringContaining('Enter your birth details'),
       '12',

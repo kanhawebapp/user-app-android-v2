@@ -110,7 +110,6 @@ function validateBirth(
 }
 
 interface ReportOptions {
-  partner?: {input: BirthInput; location: BirthPlace | null};
   reportYear?: string;
 }
 
@@ -125,15 +124,13 @@ export function prepareReport(
   if (product.isActive !== true || !String(product.id ?? '').trim()) {
     return {error: 'This report is unavailable.'} as const;
   }
+  if (product.code === 'MATCHMAKING') {
+    return {error: 'Use the partner birth details form.'} as const;
+  }
   const config = resolveReportConfig(product);
-  const match = product.code === 'MATCHMAKING';
-  const first = validateBirth(
-    match ? {...input, gender: 'male'} : input,
-    location,
-    now,
-  );
+  const first = validateBirth(input, location, now);
   if (!first.details) {
-    return {error: (match ? 'Male partner — ' : '') + first.error} as const;
+    return {error: first.error} as const;
   }
   const base = {
     productId: product.id,
@@ -141,23 +138,6 @@ export function prepareReport(
     ...(config.showChartStyle ? {chart_style: input.chartStyle} : {}),
     ...(config.showLanguage ? {language: input.language} : {}),
   };
-  if (match) {
-    const partner = options.partner;
-    if (!partner) {
-      return {error: 'Enter both partners’ birth details.'} as const;
-    }
-    const second = validateBirth(
-      {...partner.input, gender: 'female'},
-      partner.location,
-      now,
-    );
-    if (!second.details) {
-      return {error: 'Female partner — ' + second.error} as const;
-    }
-    return {
-      payload: {...base, male: first.details, female: second.details},
-    } as const;
-  }
   const year = config.showVarshaphalYear ? options.reportYear?.trim() : '';
   if (year && !/^[1-9]\d{3}$/.test(year)) {
     return {error: 'Enter a four-digit report year.'} as const;

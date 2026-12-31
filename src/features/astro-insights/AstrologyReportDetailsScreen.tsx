@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   TextInput,
   Alert,
@@ -26,6 +26,7 @@ import {s} from './astrologyReport.styles';
 import {resolveReportConfig} from './astrologyReport.config';
 import {getReportById, KundaliProduct} from './products';
 import {ChartTypeSelector, ReportLanguageSelector} from './ReportPreferences';
+import {MatchMakingForm} from './MatchMakingForm';
 import {BirthSelectors} from './BirthSelectors';
 import {
   birthMoment,
@@ -115,21 +116,14 @@ function useBirthRecord() {
 
 function BirthSection({
   record,
-  partner,
   update,
 }: {
   record: ReturnType<typeof useBirthRecord>;
-  partner?: string;
   update: (change: Partial<BirthInput>) => void;
 }) {
   const {form, pending, failed, retryLookup} = record;
   return (
     <>
-      {partner && (
-        <Text allowFontScaling weight="semibold" color={c.primary}>
-          {partner}
-        </Text>
-      )}
       <IntakeTheme>
         <View>
           <NameInput
@@ -137,11 +131,7 @@ function BirthSection({
             onChangeText={name => update({name})}
             inputStyle={s.input}
           />
-          <BirthSelectors
-            showGender={!partner}
-            value={form}
-            onChange={update}
-          />
+          <BirthSelectors value={form} onChange={update} />
           <PlaceOfBirthInput
             value={form.address}
             onChangeText={(value: string) => update({address: value})}
@@ -167,17 +157,12 @@ function BirthSection({
   );
 }
 
-function ReportForm({product}: {product: KundaliProduct}) {
+function BirthDetailsForm({product}: {product: KundaliProduct}) {
   const reportConfig = resolveReportConfig(product);
   const primary = useBirthRecord();
-  const secondary = useBirthRecord();
   const [year, setYear] = useState('');
   const [result, setResult] = useState<ReturnType<typeof prepareReport>>();
-  const match = product.code === 'MATCHMAKING';
-  const blocked =
-    primary.pending ||
-    primary.failed ||
-    (match && (secondary.pending || secondary.failed));
+  const blocked = primary.pending || primary.failed;
   function edit(record: typeof primary, change: Partial<BirthInput>) {
     record.setForm(old => ({...old, ...change}));
     setResult(undefined);
@@ -186,9 +171,6 @@ function ReportForm({product}: {product: KundaliProduct}) {
     Keyboard.dismiss();
     const prepared = prepareReport(product, primary.form, primary.location, {
       reportYear: year,
-      partner: match
-        ? {input: secondary.form, location: secondary.location}
-        : undefined,
     });
     setResult(prepared);
     if (prepared.payload) {
@@ -206,18 +188,7 @@ function ReportForm({product}: {product: KundaliProduct}) {
       <Text allowFontScaling style={s.copy}>
         {reportConfig.formDescription}
       </Text>
-      <BirthSection
-        record={primary}
-        partner={match ? 'Male partner' : undefined}
-        update={change => edit(primary, change)}
-      />
-      {match && (
-        <BirthSection
-          record={secondary}
-          partner="Female partner"
-          update={change => edit(secondary, change)}
-        />
-      )}
+      <BirthSection record={primary} update={change => edit(primary, change)} />
       {reportConfig.showVarshaphalYear && (
         <View>
           <Text color={c.heading} weight="medium">
@@ -280,6 +251,7 @@ function ReportForm({product}: {product: KundaliProduct}) {
 
 export default function AstrologyReportDetailsScreen() {
   const navigation = useNavigation();
+  const scroll = useRef<ScrollView>(null);
   const {
     params: {productId},
   } = useRoute<RouteProp<RootStackParamList, 'AstrologyReportDetails'>>();
@@ -338,6 +310,7 @@ export default function AstrologyReportDetailsScreen() {
         </Text>
       </View>
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={[s.body, {paddingBottom: insets.bottom + 28}]}>
@@ -355,7 +328,18 @@ export default function AstrologyReportDetailsScreen() {
         ) : product && product.id === productId ? (
           <React.Fragment key={productId}>
             <ProductInfoCard product={product} />
-            <ReportForm product={product} />
+            {product.code === 'MATCHMAKING' ? (
+              <IntakeTheme>
+                <MatchMakingForm
+                  product={product}
+                  scrollToError={y =>
+                    scroll.current?.scrollTo({y, animated: true})
+                  }
+                />
+              </IntakeTheme>
+            ) : (
+              <BirthDetailsForm product={product} />
+            )}
           </React.Fragment>
         ) : (
           <Text style={s.error}>This report is unavailable.</Text>

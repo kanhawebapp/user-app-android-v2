@@ -40,20 +40,33 @@ export function BirthSelectors({
   value,
   onChange,
   showGender = true,
+  errors,
 }: {
   showGender?: boolean;
-  value: BirthInput;
+  errors?: {date?: string; time?: string};
+  value: Pick<BirthInput, Exclude<Field, 'gender'>> &
+    Partial<Pick<BirthInput, 'gender'>>;
   onChange: (change: Partial<BirthInput>) => void;
 }) {
   const [field, setField] = useState<Field | null>(null);
   const close = () => setField(null);
+  const fieldErrors: Partial<Record<Field, string>> = {
+    day: errors?.date,
+    hour: errors?.time,
+  };
   return (
     <>
       {groups
         .filter(group => showGender || group.fields[0] !== 'gender')
         .map(({title, fields}) => (
-          <View key={title} style={styles.group}>
-            <Text color={c.heading} weight="medium">
+          <View
+            key={title}
+            style={[styles.group, !showGender && styles.partnerGroup]}>
+            <Text
+              allowFontScaling={!showGender}
+              fontSize={showGender ? undefined : 14}
+              color={c.heading}
+              weight="medium">
               {title} *
             </Text>
             <View style={styles.row}>
@@ -62,7 +75,7 @@ export function BirthSelectors({
                   key={key}
                   accessibilityRole="button"
                   accessibilityLabel={labels[key] + ' ' + value[key]}
-                  style={styles.select}
+                  style={[styles.select, !showGender && styles.partnerSelect]}
                   onPress={() => {
                     Keyboard.dismiss();
                     setField(key);
@@ -83,6 +96,15 @@ export function BirthSelectors({
                 </Pressable>
               ))}
             </View>
+            {!!fieldErrors[fields[0]] && (
+              <Text
+                allowFontScaling
+                accessibilityRole="alert"
+                color={c.accentText}
+                fontSize={13}>
+                {fieldErrors[fields[0]]}
+              </Text>
+            )}
           </View>
         ))}
       {field && (
@@ -142,6 +164,8 @@ export function BirthSelectors({
   );
 }
 const styles = StyleSheet.create({
+  partnerSelect: {paddingVertical: 8, minWidth: 0},
+  partnerGroup: {marginBottom: 12},
   group: {gap: 8, marginBottom: 16},
   row: {flexDirection: 'row', gap: 6},
   select: {

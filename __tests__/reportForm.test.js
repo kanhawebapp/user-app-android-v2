@@ -120,25 +120,6 @@ test.each([
     prepareReport({...selected, isActive: false}, form, location).error,
   ).toBeTruthy();
 });
-test('uses both partner records and rejects incomplete second records', () => {
-  const selected = {...product, code: 'MATCHMAKING'};
-  const partner = {
-    input: {...form, name: 'Partner'},
-    location: {...location, timezone: -3},
-  };
-  expect(prepareReport(selected, form, location).error).toBeTruthy();
-  expect(
-    prepareReport(selected, form, location, {
-      partner: {...partner, location: null},
-    }).error,
-  ).toBeTruthy();
-  expect(
-    prepareReport(selected, form, location, {partner}).payload,
-  ).toMatchObject({
-    male: {name: 'Test', timezone: 5.5},
-    female: {name: 'Partner', timezone: -3},
-  });
-});
 test('only includes valid optional report years for Varshaphal', () => {
   const selected = {...product, code: 'VARSHAPHAL'};
   expect(
@@ -175,4 +156,10 @@ test('omits hidden controls from the draft', () => {
     'chart_style',
   );
   expect(initialBirth.chartStyle).toBe('north_indian');
+});
+
+test('does not prepare a Match Making draft through the individual form', () => {
+  expect(
+    prepareReport({...product, code: 'MATCHMAKING'}, form, location).payload,
+  ).toBeUndefined();
 });
