@@ -15,6 +15,7 @@ import {Button} from '../../components/Button';
 import {Text} from '../../components/Text';
 import {SkeletonLoader} from '../../components/SkeletonLoader';
 import {getActiveReports, reportImageUrl, ReportProduct} from './products';
+import DestinyBanner from './DestinyBanner';
 import AstrologyArt, {palette} from './AstrologyArt';
 
 function ReportImage({image}: {image: ReportProduct['image']}) {
@@ -126,16 +127,7 @@ export default function AllAstrologyReportsScreen() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text
-              allowFontScaling
-              accessibilityRole="header"
-              weight="bold"
-              style={styles.heading}>
-              Explore Your Destiny
-            </Text>
-            <Text allowFontScaling style={styles.description}>
-              Choose a personalized astrology report
-            </Text>
+            <DestinyBanner />
             {status === 'error' && (
               <View style={styles.message}>
                 <Text allowFontScaling style={styles.description}>
@@ -233,14 +225,7 @@ const styles = StyleSheet.create({
   list: {width: '100%', maxWidth: 680, alignSelf: 'center'},
   content: {paddingHorizontal: padding},
   row: {gap, justifyContent: 'center', marginBottom: gap},
-  header: {paddingTop: 16, paddingBottom: 22, gap: 6},
-  heading: {
-    fontSize: 26,
-    fontWeight: '700',
-    lineHeight: 34,
-    textAlign: 'center',
-    color: palette.heading,
-  },
+  header: {marginBottom: 16},
   description: {
     fontSize: 14,
     lineHeight: 21,
