@@ -448,6 +448,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
           data={data}
         />
 
+        <AstroInsightsCard />
+
         {/* 7. Problem Based Categories */}
         <ProblemCategories
           categories={problemCategories}
@@ -482,8 +484,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* Astrology Calculators — below Puja Services */}
         <AstrologyCalculator style={styles.section} />
-
-        <AstroInsightsCard />
 
         {/* 10. Blog Section */}
         <Blog
