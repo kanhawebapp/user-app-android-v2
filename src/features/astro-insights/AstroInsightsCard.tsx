@@ -3,7 +3,8 @@ import {Pressable, StyleSheet, View} from 'react-native';
 import {NavigationProp, useNavigation} from '@react-navigation/native';
 import type {RootStackParamList} from '../../components/AppContent/AppContent';
 import {Text} from '../../components/Text';
-import AstrologyArt, {palette} from './AstrologyArt';
+import AstrologyArt from './AstrologyArt';
+import {ASTRO_COLORS as c} from '../../theme/colors';
 
 export default function AstroInsightsCard() {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
@@ -39,8 +40,8 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: palette.border,
-    backgroundColor: palette.promo,
+    borderColor: c.border,
+    backgroundColor: c.cardBackground,
     alignItems: 'center',
     gap: 6,
   },
@@ -50,20 +51,20 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     lineHeight: 16,
     letterSpacing: 1.4,
-    color: palette.gold,
+    color: c.accentText,
     textAlign: 'center',
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
     lineHeight: 35,
-    color: palette.heading,
+    color: c.heading,
     textAlign: 'center',
   },
   copy: {
     fontSize: 14,
     lineHeight: 21,
-    color: palette.description,
+    color: c.text,
     textAlign: 'center',
     maxWidth: 310,
   },
@@ -72,14 +73,14 @@ const styles = StyleSheet.create({
     width: '100%',
     minHeight: 46,
     borderRadius: 12,
-    backgroundColor: palette.button,
+    backgroundColor: c.primary,
     justifyContent: 'center',
   },
   label: {
     fontSize: 15,
     fontWeight: '600',
     lineHeight: 21,
-    color: palette.white,
+    color: c.white,
     textAlign: 'center',
   },
 });

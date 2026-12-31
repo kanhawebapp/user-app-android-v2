@@ -9,18 +9,18 @@ import {
   View,
 } from 'react-native';
 import type {RootStackParamList} from '../../components/AppContent/AppContent';
-import {canOpenMini} from './miniHoroscope';
 import {NavigationProp, useNavigation} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Icon} from '../../components/Icon';
 import {Button} from '../../components/Button';
 import {Text} from '../../components/Text';
 import {SkeletonLoader} from '../../components/SkeletonLoader';
-import {getActiveReports, reportImageUrl, ReportProduct} from './products';
+import {getActiveReports, reportImageUrl, KundaliProduct} from './products';
 import DestinyBanner from './DestinyBanner';
-import AstrologyArt, {palette} from './AstrologyArt';
+import AstrologyArt from './AstrologyArt';
+import {ASTRO_COLORS as c} from '../../theme/colors';
 
-function ReportImage({image}: {image: ReportProduct['image']}) {
+function ReportImage({image}: {image: KundaliProduct['image']}) {
   const [failed, setFailed] = useState<string>();
   const uri = reportImageUrl(image);
   return (
@@ -55,7 +55,7 @@ export default function AllAstrologyReportsScreen() {
   const nameHeight = Math.ceil(lines * 21 * scale);
   const buttonHeight = Math.max(38, Math.ceil(20 * scale) + 12);
   const height = 120 + nameHeight + Math.ceil(30 * scale) + buttonHeight;
-  const [products, setProducts] = useState<ReportProduct[]>([]);
+  const [products, setProducts] = useState<KundaliProduct[]>([]);
   const [status, setStatus] = useState<
     'loading' | 'refreshing' | 'ready' | 'error'
   >('loading');
@@ -103,14 +103,14 @@ export default function AllAstrologyReportsScreen() {
             library="Ionicons"
             name="arrow-back"
             size={23}
-            color={palette.heading}
+            color={c.heading}
           />
         </Pressable>
         <Text allowFontScaling weight="semibold" style={styles.title}>
           All Astrology Reports
         </Text>
       </View>
-      <FlatList<ReportProduct | null>
+      <FlatList<KundaliProduct | null>
         style={styles.list}
         onLayout={event => setWidth(event.nativeEvent.layout.width)}
         contentContainerStyle={[
@@ -123,8 +123,8 @@ export default function AllAstrologyReportsScreen() {
           <RefreshControl
             refreshing={status === 'refreshing'}
             onRefresh={() => load(true)}
-            tintColor={palette.button}
-            colors={[palette.button]}
+            tintColor={c.primary}
+            colors={[c.primary]}
           />
         }
         ListHeaderComponent={
@@ -138,6 +138,7 @@ export default function AllAstrologyReportsScreen() {
                 <Button
                   title="Retry"
                   style={styles.retry}
+                  textStyle={styles.retryText}
                   onPress={() => load(products.length > 0)}
                 />
               </View>
@@ -178,18 +179,12 @@ export default function AllAstrologyReportsScreen() {
                 ₹{Number(item.price).toLocaleString('en-IN')}
               </Text>
               <Pressable
-                disabled={!canOpenMini(item)}
-                accessibilityRole="button"
                 accessibilityLabel={`View Details for ${item.name}`}
-                accessibilityState={{disabled: !canOpenMini(item)}}
-                onPress={() => {
-                  if (canOpenMini(item)) {
-                    navigation.navigate('MiniHoroscope', {
-                      productId: item.id,
-                      product: item,
-                    });
-                  }
-                }}
+                onPress={() =>
+                  navigation.navigate('AstrologyReportDetails', {
+                    productId: item.id,
+                  })
+                }
                 style={[styles.button, {height: buttonHeight}]}>
                 <Text
                   allowFontScaling
@@ -206,7 +201,8 @@ export default function AllAstrologyReportsScreen() {
               width={cardWidth}
               height={height}
               borderRadius={16}
-              backgroundColor={palette.card}
+              backgroundColor={c.primarySoft}
+              shimmerColor={c.cardBackground}
             />
           )
         }
@@ -216,7 +212,7 @@ export default function AllAstrologyReportsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {flex: 1, backgroundColor: palette.white},
+  screen: {flex: 1, backgroundColor: c.background},
   bar: {minHeight: 54, paddingHorizontal: 48, justifyContent: 'center'},
   back: {
     position: 'absolute',
@@ -231,7 +227,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 27,
     textAlign: 'center',
-    color: palette.heading,
+    color: c.heading,
   },
   list: {width: '100%', maxWidth: 680, alignSelf: 'center'},
   content: {paddingHorizontal: padding},
@@ -241,16 +237,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     textAlign: 'center',
-    color: palette.description,
+    color: c.text,
   },
   message: {paddingTop: 32, gap: 16, alignItems: 'center'},
-  retry: {backgroundColor: palette.button},
+  retryText: {color: c.white},
+  retry: {backgroundColor: c.primary},
   card: {
     padding: 12,
     borderWidth: 1,
-    borderColor: palette.border,
+    borderColor: c.border,
     borderRadius: 16,
-    backgroundColor: palette.card,
+    backgroundColor: c.cardBackground,
     alignItems: 'center',
     justifyContent: 'space-between',
   },
@@ -259,7 +256,7 @@ const styles = StyleSheet.create({
     height: 64,
     padding: 7,
     borderRadius: 32,
-    backgroundColor: palette.icon,
+    backgroundColor: c.primarySoft,
     overflow: 'hidden',
   },
   image: {width: '100%', height: '100%'},
@@ -269,18 +266,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 21,
     textAlign: 'center',
-    color: palette.heading,
+    color: c.heading,
   },
   price: {
     fontSize: 24,
     fontWeight: '700',
     lineHeight: 30,
     textAlign: 'center',
-    color: palette.heading,
+    color: c.accentText,
   },
   button: {
     width: '100%',
-    backgroundColor: palette.button,
+    backgroundColor: c.primary,
     borderRadius: 8,
     justifyContent: 'center',
   },
@@ -289,6 +286,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
-    color: palette.white,
+    color: c.white,
   },
 });

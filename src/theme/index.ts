@@ -5,6 +5,7 @@
 
 export {
   colors,
+  ASTRO_COLORS,
   createColors,
   type Colors,
   type ColorMode,

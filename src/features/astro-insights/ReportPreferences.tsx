@@ -3,22 +3,22 @@ import {Pressable, StyleSheet, View} from 'react-native';
 import Svg, {Path, Rect} from 'react-native-svg';
 import {Text} from '../../components/Text';
 import {Icon} from '../../components/Icon';
-import {palette as c} from './AstrologyArt';
-import type {BirthInput, ChartStyle, ReportLanguage} from './miniHoroscope';
+import {ASTRO_COLORS as c} from '../../theme/colors';
+import type {BirthInput, ChartStyle, ReportLanguage} from './reportForm';
 
 const charts: {value: ChartStyle; label: string; path: string}[] = [
   {
-    value: 'NORTH_INDIAN',
+    value: 'north_indian',
     label: 'North Indian',
     path: 'M2 2L74 74 M74 2L2 74 M38 2L74 38L38 74L2 38Z',
   },
   {
-    value: 'SOUTH_INDIAN',
+    value: 'south_indian',
     label: 'South Indian',
     path: 'M20 2V74 M56 2V74 M2 20H74 M2 56H74 M38 2V20 M38 56V74 M2 38H20 M56 38H74',
   },
   {
-    value: 'EAST_INDIAN',
+    value: 'east_indian',
     label: 'East Indian',
     path: 'M26 2V74 M50 2V74 M2 26H74 M2 50H74 M2 2L26 26 M74 2L50 26 M2 74L26 50 M74 74L50 50',
   },
@@ -62,11 +62,11 @@ function Choice({
               y="2"
               width="72"
               height="72"
-              stroke={c.button}
+              stroke={c.primary}
               strokeWidth={2}
-              fill={c.promo}
+              fill={c.cardBackground}
             />
-            <Path d={path} stroke={c.gold} strokeWidth={1.6} fill="none" />
+            <Path d={path} stroke={c.accent} strokeWidth={1.6} fill="none" />
           </Svg>
         </View>
       )}
@@ -78,7 +78,7 @@ function Choice({
           library="Ionicons"
           name={checked ? 'checkmark-circle' : 'ellipse-outline'}
           size={19}
-          color={checked ? c.button : c.gold}
+          color={checked ? c.accent : c.primaryLight}
         />
       </View>
     </Pressable>
@@ -86,13 +86,11 @@ function Choice({
 }
 
 type Preferences = Pick<BirthInput, 'chartStyle' | 'language'>;
-export function ReportPreferences({
-  value,
-  onChange,
-}: {
+interface PreferenceProps {
   value: Preferences;
   onChange: (change: Partial<Preferences>) => void;
-}) {
+}
+export function ChartTypeSelector({value, onChange}: PreferenceProps) {
   return (
     <>
       <Text allowFontScaling weight="semibold" color={c.heading}>
@@ -112,6 +110,12 @@ export function ReportPreferences({
           />
         ))}
       </View>
+    </>
+  );
+}
+export function ReportLanguageSelector({value, onChange}: PreferenceProps) {
+  return (
+    <>
       <Text allowFontScaling weight="semibold" color={c.heading}>
         Report Language
       </Text>
@@ -148,8 +152,8 @@ const styles = StyleSheet.create({
   },
   selected: {
     borderWidth: 2,
-    borderColor: c.button,
-    backgroundColor: '#FFF0D6',
+    borderColor: c.accent,
+    backgroundColor: c.accentLight,
     paddingHorizontal: 4,
     paddingVertical: 9,
   },

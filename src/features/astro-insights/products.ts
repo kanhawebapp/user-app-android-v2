@@ -1,7 +1,7 @@
 import {graphqlRequest} from '../../services/api/graphql.client';
 import {API_BASE_URL} from '../../constants/api.constants';
 
-export interface ReportProduct {
+export interface KundaliProduct {
   id: string | number;
   name: string;
   image?: string | null;
@@ -14,7 +14,7 @@ export interface ReportProduct {
 
 interface ProductsResponse {
   getKundaliProducts?: {
-    data?: (ReportProduct | null)[] | null;
+    data?: (KundaliProduct | null)[] | null;
     totalCount?: number;
   } | null;
 }
@@ -39,7 +39,15 @@ const query = `
   }
 `;
 
-export async function getActiveReports(): Promise<ReportProduct[]> {
+// Reuse the last successful listing when navigating by ID.
+let catalog: KundaliProduct[] | undefined;
+
+export async function getReportById(id: KundaliProduct['id']) {
+  const products = catalog ?? (await getActiveReports());
+  return products.find(product => product.id === id);
+}
+
+export async function getActiveReports(): Promise<KundaliProduct[]> {
   const response = await graphqlRequest<ProductsResponse>(
     'GetKundaliProducts',
     query,
@@ -47,17 +55,19 @@ export async function getActiveReports(): Promise<ReportProduct[]> {
   );
   const rows = response?.getKundaliProducts?.data;
   if (!Array.isArray(rows)) {
-    return [];
+    catalog = [];
+    return catalog;
   }
-  return rows.filter(
-    (item): item is ReportProduct =>
+  catalog = rows.filter(
+    (item): item is KundaliProduct =>
       item?.isActive === true &&
-      item.id != null &&
+      !!String(item.id ?? '').trim() &&
       !!item.name?.trim() &&
       item.price != null &&
       String(item.price).trim() !== '' &&
       Number.isFinite(Number(item.price)),
   );
+  return catalog;
 }
 
 export function reportImageUrl(image?: string | null) {

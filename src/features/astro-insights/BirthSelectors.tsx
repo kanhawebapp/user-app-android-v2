@@ -9,8 +9,8 @@ import {
 } from 'react-native';
 import {Text} from '../../components/Text';
 import {Icon} from '../../components/Icon';
-import {palette as c} from './AstrologyArt';
-import type {BirthInput} from './miniHoroscope';
+import {ASTRO_COLORS as c} from '../../theme/colors';
+import type {BirthInput} from './reportForm';
 
 const range = (count: number, start = 0) =>
   Array.from({length: count}, (_, i) => String(start + i).padStart(2, '0'));
@@ -39,7 +39,9 @@ const groups: {title: string; fields: Field[]}[] = [
 export function BirthSelectors({
   value,
   onChange,
+  showGender = true,
 }: {
+  showGender?: boolean;
   value: BirthInput;
   onChange: (change: Partial<BirthInput>) => void;
 }) {
@@ -47,40 +49,42 @@ export function BirthSelectors({
   const close = () => setField(null);
   return (
     <>
-      {groups.map(({title, fields}) => (
-        <View key={title} style={styles.group}>
-          <Text color={c.heading} weight="medium">
-            {title} *
-          </Text>
-          <View style={styles.row}>
-            {fields.map(key => (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                accessibilityLabel={labels[key] + ' ' + value[key]}
-                style={styles.select}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setField(key);
-                }}>
-                <Text
-                  allowFontScaling
-                  style={styles.option}
-                  color={value[key] ? c.heading : c.description}>
-                  {value[key] ||
-                    (key === 'gender' ? 'Select gender' : labels[key])}
-                </Text>
-                <Icon
-                  library="Ionicons"
-                  name="chevron-down"
-                  size={15}
-                  color={c.gold}
-                />
-              </Pressable>
-            ))}
+      {groups
+        .filter(group => showGender || group.fields[0] !== 'gender')
+        .map(({title, fields}) => (
+          <View key={title} style={styles.group}>
+            <Text color={c.heading} weight="medium">
+              {title} *
+            </Text>
+            <View style={styles.row}>
+              {fields.map(key => (
+                <Pressable
+                  key={key}
+                  accessibilityRole="button"
+                  accessibilityLabel={labels[key] + ' ' + value[key]}
+                  style={styles.select}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setField(key);
+                  }}>
+                  <Text
+                    allowFontScaling
+                    style={styles.option}
+                    color={value[key] ? c.heading : c.secondaryText}>
+                    {value[key] ||
+                      (key === 'gender' ? 'Select gender' : labels[key])}
+                  </Text>
+                  <Icon
+                    library="Ionicons"
+                    name="chevron-down"
+                    size={15}
+                    color={c.primary}
+                  />
+                </Pressable>
+              ))}
+            </View>
           </View>
-        </View>
-      ))}
+        ))}
       {field && (
         <Modal transparent animationType="fade" onRequestClose={close}>
           <View style={styles.overlay}>
@@ -98,7 +102,7 @@ export function BirthSelectors({
                   accessibilityRole="button"
                   onPress={close}
                   hitSlop={10}>
-                  <Text color={c.button}>Cancel</Text>
+                  <Text color={c.primary}>Cancel</Text>
                 </Pressable>
               </View>
               <FlatList
@@ -124,7 +128,7 @@ export function BirthSelectors({
                         library="Ionicons"
                         name="checkmark"
                         size={20}
-                        color={c.button}
+                        color={c.accent}
                       />
                     )}
                   </Pressable>
@@ -143,6 +147,7 @@ const styles = StyleSheet.create({
   select: {
     flex: 1,
     minHeight: 48,
+    backgroundColor: c.background,
     paddingHorizontal: 8,
     borderWidth: 1,
     borderColor: c.border,
@@ -156,7 +161,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(30,15,8,0.45)',
+    backgroundColor: c.heading + '73',
   },
   sheet: {
     width: '86%',

@@ -508,3 +508,19 @@ export type ColorMode = 'light' | 'dark';
 export const isDarkMode = (colors: Colors): boolean => {
   return colors.background.primary === darkColors.background.primary;
 };
+
+export const ASTRO_COLORS = {
+  primary: '#7B3FE4',
+  primaryLight: '#9565EB',
+  primarySoft: '#EDE2FF',
+  accent: '#FF7A1A',
+  accentLight: '#FFF0E4',
+  accentText: '#C45300',
+  background: '#FFFFFF',
+  cardBackground: '#F6F0FF',
+  border: '#E1D3FA',
+  heading: '#39205F',
+  text: '#51406D',
+  secondaryText: '#75618F',
+  white: '#FFFFFF',
+} as const;
