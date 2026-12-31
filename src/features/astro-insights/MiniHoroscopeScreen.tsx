@@ -221,7 +221,7 @@ function BirthForm({product}: {product: ReportProduct}) {
           color={c.white}
           weight="semibold"
           fontSize={14}>
-          GENERATE MINI HOROSCOPE
+          CONTINUE TO PAYMENT
         </Text>
       </Pressable>
       <Text allowFontScaling color={c.gold} align="center">
