@@ -221,6 +221,10 @@ const HoroscopeDetailsScreen = lazy(() =>
   ),
 );
 
+const AllAstrologyReportsScreen = lazy(
+  () => import('../../features/astro-insights/AllAstrologyReportsScreen'),
+);
+
 const PujaServiceDetailsScreen = lazy(() =>
   import('../../screens/main/puja/PujaServiceDetailsScreen').then(module => ({
     default: module.default,
@@ -259,6 +263,7 @@ export type RootStackParamList = {
   };
   Horoscope: undefined;
   HoroscopeDetails: {zodiacName?: string};
+  AllAstrologyReports: undefined;
   PujaServiceDetails: {slug: string};
   KundliCards: {
     result?: any;
@@ -708,6 +713,10 @@ const AnimatedAppContent: React.FC<AnimatedAppContentProps> = ({
           <Stack.Screen
             name="HoroscopeDetails"
             component={HoroscopeDetailsScreen}
+          />
+          <Stack.Screen
+            name="AllAstrologyReports"
+            component={AllAstrologyReportsScreen}
           />
           <Stack.Screen
             name="PujaServiceDetails"

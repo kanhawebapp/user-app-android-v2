@@ -27,6 +27,7 @@ import {
 } from './home/components';
 import FreeServicesRow from './home/components/FreeServicesRow';
 import AstrologyCalculator from './home/components/AstrologyCalculator';
+import AstroInsightsCard from '../../features/astro-insights/AstroInsightsCard';
 import PujaServices from './home/components/PujaServices';
 import useScreenTracking from '../../services/analytics/hooks/useScreenTracking';
 import AnalyticsService from '../../services/analytics/AnalyticsService';
@@ -481,6 +482,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* Astrology Calculators — below Puja Services */}
         <AstrologyCalculator style={styles.section} />
+
+        <AstroInsightsCard />
 
         {/* 10. Blog Section */}
         <Blog
