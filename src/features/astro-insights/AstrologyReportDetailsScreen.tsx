@@ -239,7 +239,7 @@ function BirthDetailsForm({product}: {product: KundaliProduct}) {
           color={c.white}
           weight="semibold"
           fontSize={14}>
-          {reportConfig.buttonText}
+          CONTINUE TO PAYMENT
         </Text>
       </Pressable>
       <Text allowFontScaling color={c.accentText} align="center">
