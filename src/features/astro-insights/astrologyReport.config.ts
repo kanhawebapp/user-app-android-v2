@@ -65,7 +65,7 @@ export const REPORT_CONFIG = {
     formHeading: "Enter Both Partners' Birth Details",
     formDescription:
       'Provide accurate birth details of both partners to receive a comprehensive Kundli matching analysis.',
-    buttonText: 'REVIEW MATCH DETAILS',
+    buttonText: 'CONTINUE TO PAYMENT',
     modalHeading: 'Your Premium Kundli Match Making Report',
     showChartStyle: true,
     showLanguage: true,

@@ -61,7 +61,7 @@ test('matches the exact name-only contract and keeps the ID outside the payload'
 test('uses the matchmaking badge and action', () => {
   const config = resolveReportConfig({code: 'MATCHMAKING', name: 'Custom'});
   expect(config.badge).toBe('Compatibility & Marriage Astrology');
-  expect(config.buttonText).toBe('REVIEW MATCH DETAILS');
+  expect(config.buttonText).toBe('CONTINUE TO PAYMENT');
 });
 test('shows every required group on both empty partners', () => {
   const result = review(emptyPartner, emptyPartner);

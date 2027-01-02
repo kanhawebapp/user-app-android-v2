@@ -9,6 +9,7 @@ import {useAuthStore} from '../../stores/auth.store';
 import {
   createDownloadReportOrder,
   downloadKundaliReport,
+  downloadMatchmakingReport,
 } from './kundaliBooking';
 import {ExpiredReportLink, saveReport} from './kundaliPdf';
 
@@ -79,7 +80,13 @@ export default function PaymentScreenKundali() {
       }
       if (current.stage === 'generate') {
         setLoading('Preparing report…');
-        const report = await downloadKundaliReport(current.bookingId);
+        const report =
+          booking.productCode === 'MATCHMAKING'
+            ? await downloadMatchmakingReport(
+                current.bookingId,
+                booking.payload,
+              )
+            : await downloadKundaliReport(current.bookingId);
 
         current = advance({
           stage: 'download',

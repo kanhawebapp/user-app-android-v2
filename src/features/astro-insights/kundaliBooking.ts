@@ -1,7 +1,14 @@
+import type {prepareMatch} from './matchmaking';
+import {resolveBirthPlace} from '../../services/api/astrologyApi/astrology.api';
 import {graphqlRequest} from '../../services/api/graphql.client';
 import type {prepareReport, ReportLanguage} from './reportForm';
 
-type Report = NonNullable<ReturnType<typeof prepareReport>['payload']>;
+type Report = Pick<
+  NonNullable<ReturnType<typeof prepareReport>['payload']>,
+  'productId' | 'birthDetails' | 'reportYear'
+>;
+type MatchDraft = NonNullable<ReturnType<typeof prepareMatch>['draft']>;
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function bookingInput(report: Report, language: ReportLanguage) {
@@ -24,11 +31,61 @@ export function bookingInput(report: Report, language: ReportLanguage) {
   };
 }
 
+export async function createMatchBooking({productId, payload: p}: MatchDraft) {
+  const [male, female] = await Promise.all([
+    resolveBirthPlace(
+      p.m_place,
+      new Date(
+        Date.UTC(p.m_year, p.m_month - 1, p.m_day, p.m_hour, p.m_minute),
+      ),
+    ),
+    resolveBirthPlace(
+      p.f_place,
+      new Date(
+        Date.UTC(p.f_year, p.f_month - 1, p.f_day, p.f_hour, p.f_minute),
+      ),
+    ),
+  ]);
+  const input = bookingInput(
+    {
+      productId,
+      birthDetails: {
+        ...male,
+        name: `${p.m_first_name} ${p.m_last_name}`,
+        gender: 'male',
+        year: p.m_year,
+        month: p.m_month,
+        day: p.m_day,
+        hour: p.m_hour,
+        minute: p.m_minute,
+        address: p.m_place,
+      },
+    },
+    p.language,
+  );
+  const booking = await createKundaliBooking(input);
+  return {
+    ...booking,
+    productCode: 'MATCHMAKING' as const,
+    payload: {
+      ...p,
+      m_latitude: male.lat,
+      m_longitude: male.lon,
+      m_timezone: male.timezone,
+      f_latitude: female.lat,
+      f_longitude: female.lon,
+      f_timezone: female.timezone,
+    },
+  };
+}
+
 export interface KundaliBooking {
   id: string;
   productName: string;
   amount: number | string;
   paymentStatus: string;
+  productCode?: string;
+  payload?: Awaited<ReturnType<typeof createMatchBooking>>['payload'];
 }
 
 export async function createKundaliBooking(
@@ -135,7 +192,30 @@ export async function downloadKundaliReport(bookingId: string) {
     }`,
     {bookingId},
   );
-  const report = data?.downloadKundaliReport;
+  return validateReport(bookingId, data?.downloadKundaliReport);
+}
+
+export async function downloadMatchmakingReport(
+  bookingId: string,
+  payload: KundaliBooking['payload'],
+) {
+  if (!payload) throw new Error('Missing match details.');
+  const data = await graphqlRequest<{
+    downloadMatchmakingReport?: ReportResponse;
+  }>(
+    'DownloadMatchmakingReport',
+    `mutation DownloadMatchmakingReport($bookingId: ID!, $payload: MatchmakingReportInput!) {
+      downloadMatchmakingReport(bookingId: $bookingId, payload: $payload) {
+        success message bookingId productName productCode reportYear paymentStatus
+        reportStatus pdfUrl downloadCount generatedAt
+      }
+    }`,
+    {bookingId, payload},
+  );
+  return validateReport(bookingId, data?.downloadMatchmakingReport);
+}
+
+function validateReport(bookingId: string, report?: ReportResponse) {
   if (report?.bookingId !== bookingId || report.paymentStatus !== 'SUCCESS') {
     throw new Error(
       (report?.success === false && report.message) ||

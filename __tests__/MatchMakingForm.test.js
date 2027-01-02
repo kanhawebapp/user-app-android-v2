@@ -5,6 +5,22 @@ import {MatchMakingForm} from '../src/features/astro-insights/MatchMakingForm';
 import {BirthSelectors} from '../src/features/astro-insights/BirthSelectors';
 import {PlaceOfBirthInput} from '../src/components/Modal/ChatRequestModal/components/PlaceOfBirthInput';
 
+const mockNavigate = jest.fn();
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({navigate: mockNavigate, isFocused: () => true}),
+}));
+jest.mock('../src/services/api/astrologyApi/astrology.api', () => ({
+  resolveBirthPlace: jest.fn(async place =>
+    place === 'Place 0'
+      ? {lat: 11, lon: 12, timezone: -3.5}
+      : {lat: 21, lon: 22, timezone: 5.75},
+  ),
+}));
+import {graphqlRequest} from '../src/services/api/graphql.client';
+jest.mock('../src/services/api/graphql.client', () => ({
+  graphqlRequest: jest.fn(),
+}));
+
 jest.mock('../src/components/Text', () => ({
   Text: require('react-native').Text,
 }));
@@ -14,7 +30,7 @@ jest.mock(
   () => ({PlaceOfBirthInput: () => null}),
 );
 
-test('reviews independent partners, toggles preferences and invalidates a stale draft', () => {
+test('validates both partners and books directly on Continue to Payment', async () => {
   const scroll = jest.fn();
   const product = {
     id: 'test',
@@ -33,14 +49,14 @@ test('reviews independent partners, toggles preferences and invalidates a stale 
       React.Children.toArray(node.props.children).join(''),
     );
   const tap = node => act(() => node.props.onPress());
-  const review = () =>
-    tap(
-      pressables('button').find(node =>
+  const pay = () =>
+    pressables('button')
+      .find(node =>
         node
           .findAllByType(Text)
-          .some(t => String(t.props.children).includes('REVIEW MATCH DETAILS')),
-      ),
-    );
+          .some(t => t.props.children === 'CONTINUE TO PAYMENT'),
+      )
+      .props.onPress();
   const flags = () =>
     pressables('checkbox').map(node => node.props.accessibilityState.checked);
   expect(lines()).toEqual(
@@ -62,7 +78,8 @@ test('reviews independent partners, toggles preferences and invalidates a stale 
   expect(lines()).toEqual(
     expect.arrayContaining(['हिन्दी (Hindi)', 'South Indian']),
   );
-  review();
+  await act(async () => pay());
+  expect(graphqlRequest).not.toHaveBeenCalled();
   expect(scroll).toHaveBeenCalled();
   expect(lines().filter(line => line === 'Enter first name.')).toHaveLength(2);
   act(() => find(TextInput)[0].props.onChangeText('Partner A'));
@@ -88,9 +105,59 @@ test('reviews independent partners, toggles preferences and invalidates a stale 
     'Place 0',
     'Place 1',
   ]);
-  review();
-  expect(lines()).toContain('Match details are ready for review.');
   tap(pressables('checkbox')[1]);
-  expect(lines()).not.toContain('Match details are ready for review.');
+  graphqlRequest.mockResolvedValueOnce({
+    createKundaliBooking: {
+      id: 'match-id',
+      productName: product.name,
+      amount: 421,
+      paymentStatus: 'PENDING',
+    },
+  });
+  await act(async () => {
+    await Promise.all([pay(), pay()]);
+  });
+  expect(mockNavigate).toHaveBeenCalledTimes(1);
+  await act(async () => pay());
+  expect(graphqlRequest).toHaveBeenCalledTimes(1);
+  expect(graphqlRequest).toHaveBeenCalledWith(
+    'CreateKundaliBooking',
+    expect.any(String),
+    {
+      input: expect.objectContaining({
+        kundaliProductId: product.id,
+        name: 'Name 0 Name 1',
+        gender: 'male',
+        dob: '1992-01-01',
+        tob: '00:00',
+        pob: 'Place 0',
+        latitude: 11,
+        longitude: 12,
+        timezone: '-03:30',
+        language: 'hi',
+      }),
+    },
+  );
+  expect(mockNavigate).toHaveBeenCalledWith('PaymentScreenKundali', {
+    booking: expect.objectContaining({
+      id: 'match-id',
+      productCode: 'MATCHMAKING',
+      payload: expect.objectContaining({
+        m_place: 'Place 0',
+        m_latitude: 11,
+        m_longitude: 12,
+        m_timezone: -3.5,
+        f_place: 'Place 1',
+        f_latitude: 21,
+        f_longitude: 22,
+        f_timezone: 5.75,
+        language: 'hi',
+        chart_style: 'SOUTH_INDIAN',
+        ashtakoot: false,
+        dashakoot: false,
+        papasamyam: true,
+      }),
+    }),
+  });
   tree.unmount();
 });

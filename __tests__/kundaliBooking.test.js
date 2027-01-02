@@ -24,6 +24,7 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('../src/services/api/graphql.client', () => ({
   graphqlRequest: jest.fn(),
 }));
+jest.mock('../src/services/api/astrologyApi/astrology.api', () => ({}));
 jest.mock('react-native-razorpay', () => ({open: jest.fn()}));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({bottom: 0}),
@@ -366,5 +367,62 @@ test('one checkout saves directly to Android Downloads', async () => {
     act(() => screen?.unmount());
     Platform.OS = os;
     mockBooking.id = originalBookingId;
+  }
+});
+
+test('paid matchmaking retries generation with the same partners and order', async () => {
+  jest.clearAllMocks();
+  const bookingId = 'match-retry';
+  const payload = {m_first_name: 'Arun', f_first_name: 'Mira'};
+  const original = mockBooking.id;
+  Object.assign(mockBooking, {
+    id: bookingId,
+    productCode: 'MATCHMAKING',
+    payload,
+  });
+  let screen;
+  try {
+    graphqlRequest
+      .mockResolvedValueOnce({createDownloadReportOrder: {...order, bookingId}})
+      .mockResolvedValueOnce({
+        downloadMatchmakingReport: {
+          ...report,
+          bookingId,
+          reportStatus: 'GENERATING',
+        },
+      })
+      .mockResolvedValueOnce({
+        downloadMatchmakingReport: {...report, bookingId},
+      });
+    Razorpay.open.mockResolvedValueOnce({});
+    BlobUtil.config.mockReturnValue({
+      fetch: () => ({progress: async () => ({info: () => ({status: 200})})}),
+    });
+    await act(async () => {
+      screen = create(<PaymentScreenKundali />);
+    });
+    const button = () => screen.root.findByType('Button').props;
+    await act(async () => button().onPress());
+    expect(button().title).toBe('Retry report');
+    await act(async () => button().onPress());
+    expect(button().title).toBe('Done');
+    expect(Razorpay.open).toHaveBeenCalledTimes(1);
+    expect(graphqlRequest.mock.calls).toEqual([
+      [
+        'CreateDownloadReportOrder',
+        expect.any(String),
+        {input: {bookingId, couponCode: ''}},
+      ],
+      ...Array(2).fill([
+        'DownloadMatchmakingReport',
+        expect.stringContaining('MatchmakingReportInput!'),
+        {bookingId, payload},
+      ]),
+    ]);
+  } finally {
+    act(() => screen?.unmount());
+    mockBooking.id = original;
+    delete mockBooking.productCode;
+    delete mockBooking.payload;
   }
 });

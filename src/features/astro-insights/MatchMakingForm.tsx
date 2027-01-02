@@ -1,5 +1,8 @@
 import React, {useRef, useState} from 'react';
-import {Keyboard, Pressable, StyleSheet, View} from 'react-native';
+import {NavigationProp, useNavigation} from '@react-navigation/native';
+import type {RootStackParamList} from '../../components/AppContent/AppContent';
+import {createMatchBooking, KundaliBooking} from './kundaliBooking';
+import {Alert, Keyboard, Pressable, StyleSheet, View} from 'react-native';
 import {Icon} from '../../components/Icon';
 import {Text} from '../../components/Text';
 import {ASTRO_COLORS as c} from '../../theme/colors';
@@ -20,10 +23,12 @@ import type {KundaliProduct} from './products';
 const config = REPORT_CONFIG.MATCHMAKING;
 function ReportPriceSummary({
   product,
-  onReview,
+  onContinue,
+  loading,
 }: {
   product: KundaliProduct;
-  onReview: () => void;
+  loading: boolean;
+  onContinue: () => void;
 }) {
   return (
     <View style={[s.card, styles.summary]}>
@@ -45,10 +50,11 @@ function ReportPriceSummary({
       </View>
       <Pressable
         accessibilityRole="button"
-        onPress={onReview}
+        disabled={loading}
+        onPress={onContinue}
         style={({pressed}) => [styles.button, pressed && styles.pressed]}>
         <Text allowFontScaling weight="semibold" style={styles.buttonText}>
-          {config.buttonText} →
+          {config.buttonText}
         </Text>
       </Pressable>
     </View>
@@ -60,13 +66,15 @@ interface Props {
   scrollToError: (y: number) => void;
 }
 export function MatchMakingForm({product, scrollToError}: Props) {
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const bookings = useRef(new Map<string, KundaliBooking>());
+  const submitting = useRef(false);
+  const [loading, setLoading] = useState(false);
   const [partners, setPartners] = useState({
     male: {...emptyPartner},
     female: {...emptyPartner},
   });
   const [preferences, setPreferences] = useState(initialPreferences);
-  const [draft, setDraft] =
-    useState<ReturnType<typeof prepareMatch>['draft']>(null);
   const [attempted, setAttempted] = useState(false);
   const positions = useRef({male: 0, female: 0});
   const {male, female} = partners;
@@ -74,21 +82,43 @@ export function MatchMakingForm({product, scrollToError}: Props) {
     role: keyof typeof partners,
     change: Partial<Partner>,
   ) {
+    if (submitting.current) return;
     setPartners(current => ({
       ...current,
       [role]: {...current[role], ...change},
     }));
-    setDraft(null);
   }
-  function reviewDetails() {
+  async function checkout() {
+    if (submitting.current || product.code !== 'MATCHMAKING') return;
     Keyboard.dismiss();
-    const result = prepareMatch(product.id, male, female, preferences);
+    const {draft, errors} = prepareMatch(product.id, male, female, preferences);
     setAttempted(true);
-    setDraft(result.draft);
-    if (Object.keys(result.errors.male).length) {
-      scrollToError(positions.current.male);
-    } else if (Object.keys(result.errors.female).length) {
-      scrollToError(positions.current.female);
+    if (!draft) {
+      if (Object.keys(errors.male).length) {
+        scrollToError(positions.current.male);
+      } else if (Object.keys(errors.female).length) {
+        scrollToError(positions.current.female);
+      }
+      return;
+    }
+    submitting.current = true;
+    setLoading(true);
+    try {
+      const key = JSON.stringify(draft);
+      const booking =
+        bookings.current.get(key) ?? (await createMatchBooking(draft));
+      bookings.current.set(key, booking);
+      if (navigation.isFocused())
+        navigation.navigate('PaymentScreenKundali', {booking});
+    } catch {
+      if (navigation.isFocused())
+        Alert.alert(
+          'Could not prepare booking',
+          'Check both birth places and your connection, then try again.',
+        );
+    } finally {
+      submitting.current = false;
+      setLoading(false);
     }
   }
   return (
@@ -121,20 +151,15 @@ export function MatchMakingForm({product, scrollToError}: Props) {
         value={preferences}
         errors={attempted ? validatePreferences(preferences) : {}}
         onChange={next => {
+          if (submitting.current) return;
           setPreferences(next);
-          setDraft(null);
         }}
       />
-      <ReportPriceSummary product={product} onReview={reviewDetails} />
-      {draft && (
-        <Text
-          allowFontScaling
-          accessibilityLiveRegion="polite"
-          color={c.primary}
-          align="center">
-          Match details are ready for review.
-        </Text>
-      )}
+      <ReportPriceSummary
+        product={product}
+        loading={loading}
+        onContinue={checkout}
+      />
     </>
   );
 }
