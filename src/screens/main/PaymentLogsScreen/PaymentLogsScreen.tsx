@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -45,7 +45,7 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
   const toast = useToast();
   const {fetchInvoice} = usePaymentLogInvoice();
 
-  const [category, setCategory] = useState<PaymentLogsCategory>('all');
+  const [category, setCategory] = useState<PaymentLogsCategory>('kundali');
   const [startDate, setStartDate] = useState<string | null>(null);
   const [endDate, setEndDate] = useState<string | null>(null);
   const [invoiceSearch, setInvoiceSearch] = useState('');
@@ -68,6 +68,7 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
     );
     return () => clearTimeout(timer);
   }, [productCode, status]);
+  const invoiceInFlight = useRef(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -125,7 +126,7 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
 
   const handleDownloadInvoice = useCallback(
     async (item: UnifiedPaymentLog) => {
-      if (downloadingId != null) {
+      if (invoiceInFlight.current) {
         return;
       }
 
@@ -135,16 +136,8 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
         return;
       }
 
-      if (
-        item.kind !== 'SERVICE' &&
-        item.kind !== 'PUJA' &&
-        item.kind !== 'RECHARGE'
-      ) {
-        toast.showError('Invoice download is not supported for this type');
-        return;
-      }
-
       const key = downloadKeyForItem(item);
+      invoiceInFlight.current = true;
       setDownloadingId(key);
 
       try {
@@ -158,10 +151,11 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
         console.log('PAYMENT LOG INVOICE DOWNLOAD ERROR:', e);
         toast.showError(e?.message ?? 'Failed to download invoice');
       } finally {
+        invoiceInFlight.current = false;
         setDownloadingId(null);
       }
     },
-    [downloadingId, fetchInvoice, toast],
+    [fetchInvoice, toast],
   );
 
   const renderItem = useCallback(

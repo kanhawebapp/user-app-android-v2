@@ -96,3 +96,46 @@ query GetRechargeInvoice($transactionId: ID!) {
   }
 }
 `;
+
+export const GET_KUNDALI_REPORT_INVOICE = `
+query GetKundaliReportInvoice($transactionId: ID!) {
+  getKundaliReportInvoice(transactionId: $transactionId) {
+    id
+    invoiceNo
+    transactionId
+    razorpayOrderId
+    razorpayPaymentId
+    amount
+    discount
+    taxableAmount
+    sgst
+    cgst
+    igst
+    sgstRate
+    cgstRate
+    igstRate
+    gstRate
+    totalTax
+    totalAmount
+    amountReceived
+    amountInWords
+    userName
+    city
+    state
+    pincode
+    country
+    placeOfSupply
+    supplierGSTIN
+    supplierAddress
+    website
+    email
+    recipientGSTIN
+    transactionHistoryUrl
+    hsnSac
+    reverseCharge
+    panNumber
+    productName
+    createdAt
+  }
+}
+`;

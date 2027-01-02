@@ -13,10 +13,12 @@ export {
   GET_RECHARGE_PAYMENT_LOGS,
 } from './paymentLogs.query';
 export {
+  GET_KUNDALI_REPORT_INVOICE,
   GET_SERVICES_INVOICE,
   GET_RECHARGE_INVOICE,
 } from './paymentLogs.invoice.query';
 export {
+  getKundaliReportInvoice,
   getServicesInvoice,
   getRechargeInvoice,
   getPaymentLogInvoice,
@@ -31,6 +33,8 @@ export {
   buildRechargeItemDescription,
 } from './paymentLogs.invoice.mapper';
 export type {
+  KundaliReportInvoice,
+  GetKundaliReportInvoiceResponse,
   ServicesInvoice,
   RechargeInvoice,
   GetServicesInvoiceResponse,

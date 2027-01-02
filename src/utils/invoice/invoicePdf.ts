@@ -106,6 +106,9 @@ export const createInvoiceFileName = (
     .replace(/[^a-zA-Z0-9._-]+/g, '_')
     .replace(/^_+|_+$/g, '');
 
+  if (invoice.invoiceType === 'KUNDALI') {
+    return `${safe || 'invoice'}.pdf`;
+  }
   return `Invoice_${safe || 'invoice'}.pdf`;
 };
 
@@ -607,7 +610,7 @@ export const buildInvoiceBase64 = async (
   const paymentIdValue =
     invoice.invoiceType === 'RECHARGE'
       ? str(invoice.paymentOrderId)
-      : invoice.invoiceType === 'SERVICE'
+      : invoice.invoiceType === 'SERVICE' || invoice.invoiceType === 'KUNDALI'
         ? str(invoice.razorpayOrderId)
         : str(invoice.paymentOrderId);
 

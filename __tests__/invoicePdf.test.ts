@@ -28,6 +28,12 @@ jest.mock('../src/utils/invoice/loadLogo', () => ({
 
 // @ts-ignore - pako is a transitive dependency, no type declarations
 import pako from 'pako';
+import {describe, expect, it, jest as jestGlobals} from '@jest/globals';
+import {getPaymentLogInvoice} from '../src/services/api/paymentLogs/paymentLogs.invoice.api';
+import {graphqlRequest} from '../src/services/api/graphql.client';
+jestGlobals.mock('../src/services/api/graphql.client', () => ({
+  graphqlRequest: jestGlobals.fn(),
+}));
 import {
   buildInvoiceBase64,
   createInvoiceFileName,
@@ -183,6 +189,33 @@ describe('payment invoice pdf', () => {
     expect(createInvoiceFileName(sample)).toBe('Invoice_INV-001.pdf');
     const fallback = {...sample, invoiceNo: null, transactionId: null};
     expect(createInvoiceFileName(fallback)).toBe('Invoice_invoice.pdf');
+  });
+
+  it('saves Kundali invoices using the sanitized invoice number', async () => {
+    const transactionId = '0c2d993e-ae63-48b2-bb2f-f80ac29d8d1e';
+    jestGlobals.mocked(graphqlRequest).mockResolvedValueOnce({
+      getKundaliReportInvoice: {
+        ...sample,
+        transactionId,
+        invoiceNo: 'INV/42',
+        productName: 'Annual report',
+      },
+    });
+    const invoice = await getPaymentLogInvoice('KUNDALI', transactionId);
+    const path = await generateAndDownloadInvoice(invoice);
+    expect(path).toMatch(/\/INV_42\.pdf$/);
+  });
+
+  it('still saves Puja, Service and Recharge invoices', async () => {
+    for (const kind of ['PUJA', 'SERVICE', 'RECHARGE'] as const) {
+      jestGlobals.mocked(graphqlRequest).mockResolvedValueOnce({
+        getServicesInvoice: sample,
+        getRechargeInvoice: sample,
+      });
+      const invoice = await getPaymentLogInvoice(kind, 'tx-1');
+      const path = await generateAndDownloadInvoice(invoice);
+      expect(path).toContain('Invoice_INV-001.pdf');
+    }
   });
 
   it('generates and downloads the invoice', async () => {

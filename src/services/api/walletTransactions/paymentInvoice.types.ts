@@ -45,7 +45,7 @@ export interface PaymentInvoice {
    * Source of the invoice, used by the PDF renderer to pick the correct
    * Payment ID field and description logic.
    */
-  invoiceType?: 'WALLET' | 'SERVICE' | 'RECHARGE' | null;
+  invoiceType?: 'WALLET' | 'SERVICE' | 'KUNDALI' | 'RECHARGE' | null;
 }
 
 export interface GetPaymentInvoiceResponse {

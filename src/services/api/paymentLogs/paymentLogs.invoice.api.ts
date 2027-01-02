@@ -5,10 +5,12 @@ import {
   mapServicesInvoiceToPaymentInvoice,
 } from './paymentLogs.invoice.mapper';
 import {
+  GET_KUNDALI_REPORT_INVOICE,
   GET_RECHARGE_INVOICE,
   GET_SERVICES_INVOICE,
 } from './paymentLogs.invoice.query';
 import type {
+  GetKundaliReportInvoiceResponse,
   GetRechargeInvoiceResponse,
   GetServicesInvoiceResponse,
 } from './paymentLogs.invoice.types';
@@ -60,10 +62,56 @@ export const getRechargeInvoice = async (
   }
 };
 
+// Only UUIDs have case-insensitive hex digits. Other GraphQL IDs are opaque.
+const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+export const getKundaliReportInvoice = async (
+  transactionId: string,
+): Promise<PaymentInvoice> => {
+  const response = await graphqlRequest<GetKundaliReportInvoiceResponse>(
+    'GetKundaliReportInvoice',
+    GET_KUNDALI_REPORT_INVOICE,
+    {transactionId},
+  );
+  const invoice = response?.getKundaliReportInvoice;
+  if (!invoice) {
+    throw new Error('Invoice not found for this Kundali payment');
+  }
+  const returnedId =
+    typeof invoice.transactionId === 'string'
+      ? invoice.transactionId.trim()
+      : '';
+  if (!returnedId) {
+    throw new Error('Kundali invoice is missing its transaction ID');
+  }
+  const sameUuid =
+    uuidPattern.test(transactionId) &&
+    returnedId.toLowerCase() === transactionId.toLowerCase();
+  // The Kundali endpoint also returns the payment log ID as id and the
+  // Razorpay payment reference as transactionId. Require both links.
+  const matchesPaymentRecord =
+    invoice.id === transactionId && returnedId === invoice.razorpayPaymentId;
+  if (returnedId !== transactionId && !sameUuid && !matchesPaymentRecord) {
+    throw new Error('Invoice does not match this Kundali payment');
+  }
+  const {productName, ...fields} = invoice;
+  return {
+    ...fields,
+    transactionId: matchesPaymentRecord ? returnedId : transactionId,
+    paymentOrderId: null,
+    itemDescription: productName?.trim() || 'Kundali Report',
+    invoiceType: 'KUNDALI',
+  };
+};
+
 export const getPaymentLogInvoice = async (
   kind: UnifiedPaymentKind,
   transactionId: string,
 ): Promise<PaymentInvoice> => {
+  if (kind === 'KUNDALI') {
+    return getKundaliReportInvoice(transactionId);
+  }
+
   if (kind === 'RECHARGE') {
     return getRechargeInvoice(transactionId);
   }

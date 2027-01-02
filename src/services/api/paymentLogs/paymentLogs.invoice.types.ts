@@ -98,3 +98,12 @@ export interface GetServicesInvoiceResponse {
 export interface GetRechargeInvoiceResponse {
   getRechargeInvoice: RechargeInvoice | null;
 }
+
+export interface KundaliReportInvoice
+  extends Omit<ServicesInvoice, 'serviceType' | 'serviceId' | 'serviceName'> {
+  productName: string | null;
+}
+
+export interface GetKundaliReportInvoiceResponse {
+  getKundaliReportInvoice: KundaliReportInvoice | null;
+}

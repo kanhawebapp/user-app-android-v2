@@ -16,7 +16,6 @@ interface CategoryTabsProps {
 }
 
 export const CATEGORY_TABS: CategoryTabItem[] = [
-  {key: 'all', label: 'All Payments'},
   {key: 'kundali', label: 'Kundali Reports'},
   {key: 'service', label: 'Service'},
   {key: 'puja', label: 'Puja'},

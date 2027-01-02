@@ -9,9 +9,11 @@ import type {UnifiedPaymentKind, UnifiedPaymentLog} from './paymentLogs.types';
  * value as `$transactionId` (same contract as wallet GetPaymentInvoice).
  */
 export const resolvePaymentLogInvoiceTransactionId = (
-  item: Pick<UnifiedPaymentLog, 'id'>,
+  item: Pick<UnifiedPaymentLog, 'id' | 'kind' | 'report'>,
 ): string | null => {
-  const id = item.id != null ? String(item.id).trim() : '';
+  // Kundali list keys can fall back to synthetic values when the payment ID is missing.
+  const paymentId = item.kind === 'KUNDALI' ? item.report?.id : item.id;
+  const id = paymentId != null ? String(paymentId).trim() : '';
   return id === '' ? null : id;
 };
 
