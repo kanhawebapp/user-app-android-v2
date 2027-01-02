@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {RouteProp, useNavigation, useRoute} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import RazorpayCheckout from 'react-native-razorpay';
 import {create} from 'zustand';
 import type {RootStackParamList} from '../../components/AppContent/AppContent';
@@ -23,10 +24,12 @@ const useReports = create<Record<string, Step | undefined>>(() => ({}));
 const useActivity = create<Record<string, string>>(() => ({}));
 
 export default function PaymentScreenKundali() {
-  const navigation = useNavigation();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {
     params: {booking},
   } = useRoute<RouteProp<RootStackParamList, 'PaymentScreenKundali'>>();
+  const isMatchmaking = booking.productCode === 'MATCHMAKING';
   const user = useAuthStore(state => state.user);
   const {showError, showSuccess} = useToast();
   const key = JSON.stringify([user?.id, booking.id]);
@@ -37,8 +40,7 @@ export default function PaymentScreenKundali() {
 
   async function proceed(couponCode: string) {
     if (useActivity.getState()[key]) return;
-    if (useReports.getState()[key]?.stage === 'done')
-      return navigation.goBack();
+    if (useReports.getState()[key]?.stage === 'done') return;
     setLoading('Please wait…');
     setNotice('');
     let current: Step | undefined = useReports.getState()[key];
@@ -80,13 +82,9 @@ export default function PaymentScreenKundali() {
       }
       if (current.stage === 'generate') {
         setLoading('Preparing report…');
-        const report =
-          booking.productCode === 'MATCHMAKING'
-            ? await downloadMatchmakingReport(
-                current.bookingId,
-                booking.payload,
-              )
-            : await downloadKundaliReport(current.bookingId);
+        const report = isMatchmaking
+          ? await downloadMatchmakingReport(current.bookingId, booking.payload)
+          : await downloadKundaliReport(current.bookingId);
 
         current = advance({
           stage: 'download',
@@ -105,6 +103,10 @@ export default function PaymentScreenKundali() {
         );
         advance({stage: 'done'});
         showSuccess('Report downloaded successfully.');
+        if (navigation.isFocused()) {
+          // Return to AllAstrologyReports without leaving checkout or details in history.
+          navigation.pop(2);
+        }
       }
     } catch (error) {
       if (current?.stage === 'download' && error instanceof ExpiredReportLink) {

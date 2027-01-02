@@ -17,9 +17,10 @@ const mockBooking = {
 };
 const mockError = jest.fn();
 const mockSuccess = jest.fn();
+const mockPop = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({params: {booking: mockBooking}}),
-  useNavigation: () => ({isFocused: () => true}),
+  useNavigation: () => ({isFocused: () => true, pop: mockPop}),
 }));
 jest.mock('../src/services/api/graphql.client', () => ({
   graphqlRequest: jest.fn(),
@@ -296,10 +297,14 @@ test('checkout, paid retries and saving to Files', async () => {
   });
   expect(graphqlRequest).toHaveBeenCalledTimes(requestsBeforeRetry + 1);
   expect(pay().title).toBe('Retry download');
+  expect(mockPop).not.toHaveBeenCalled();
   const count = graphqlRequest.mock.calls.length;
   await act(async () => pay().onPress());
   expect(fetch).toHaveBeenCalledWith('GET', report.pdfUrl);
-  expect(pay().title).toBe('Done');
+  await act(async () => pay().onPress());
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(mockPop).toHaveBeenCalledTimes(1);
+  expect(mockPop).toHaveBeenCalledWith(2);
   expect(Share.open).toHaveBeenCalledWith({
     url: 'file:///cache/Annual_Report_booking-id.pdf',
     saveToFiles: true,
@@ -361,6 +366,8 @@ test('one checkout saves directly to Android Downloads', async () => {
       'Download',
       '/cache/Annual_Report_paid-booking.pdf',
     );
+    expect(mockPop).toHaveBeenCalledTimes(1);
+    expect(mockPop).toHaveBeenCalledWith(2);
     expect(BlobUtil.android.actionViewIntent).not.toHaveBeenCalled();
     expect(mockSuccess).toHaveBeenCalledWith('Report downloaded successfully.');
   } finally {
@@ -395,17 +402,31 @@ test('paid matchmaking retries generation with the same partners and order', asy
         downloadMatchmakingReport: {...report, bookingId},
       });
     Razorpay.open.mockResolvedValueOnce({});
-    BlobUtil.config.mockReturnValue({
-      fetch: () => ({progress: async () => ({info: () => ({status: 200})})}),
-    });
+    const fetch = jest
+      .fn()
+      .mockReturnValueOnce({
+        progress: async () => ({info: () => ({status: 500})}),
+      })
+      .mockReturnValue({progress: async () => ({info: () => ({status: 200})})});
+    BlobUtil.config.mockReturnValue({fetch});
     await act(async () => {
       screen = create(<PaymentScreenKundali />);
     });
     const button = () => screen.root.findByType('Button').props;
     await act(async () => button().onPress());
     expect(button().title).toBe('Retry report');
+    expect(mockPop).not.toHaveBeenCalled();
     await act(async () => button().onPress());
-    expect(button().title).toBe('Done');
+    expect(button().title).toBe('Retry download');
+    expect(mockPop).not.toHaveBeenCalled();
+    const retry = button().onPress;
+    await act(async () => {
+      await Promise.all([retry(), retry()]);
+      await retry();
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(mockPop).toHaveBeenCalledTimes(1);
+    expect(mockPop).toHaveBeenCalledWith(2);
     expect(Razorpay.open).toHaveBeenCalledTimes(1);
     expect(graphqlRequest.mock.calls).toEqual([
       [
