@@ -51,32 +51,20 @@ export const getServicesBankPaymentLogs = async (
   const variables = buildServicesBankPaymentLogsVariables(input);
   const {page, limit} = variables;
 
-  try {
-    if (__DEV__) {
-      console.log(
-        '[PaymentLogs] GetServicesBankPaymentLogs variables:',
-        JSON.stringify(variables),
-      );
-    }
+  const response = await graphqlRequest<GetServicesBankPaymentLogsResponse>(
+    'GetServicesBankPaymentLogs',
+    GET_SERVICES_BANK_PAYMENT_LOGS,
+    variables,
+  );
 
-    const response = await graphqlRequest<GetServicesBankPaymentLogsResponse>(
-      'GetServicesBankPaymentLogs',
-      GET_SERVICES_BANK_PAYMENT_LOGS,
-      variables,
-    );
+  const payload = response.getServicesBankPaymentLogs;
 
-    const payload = response.getServicesBankPaymentLogs;
-
-    return {
-      success: payload?.success ?? false,
-      message: payload?.message ?? null,
-      data: payload?.data ?? [],
-      pagination: payload?.pagination ?? emptyPagination(page, limit),
-    };
-  } catch (error) {
-    console.log('GET SERVICES BANK PAYMENT LOGS ERROR:', error);
-    throw error;
-  }
+  return {
+    success: payload?.success ?? false,
+    message: payload?.message ?? null,
+    data: payload?.data ?? [],
+    pagination: payload?.pagination ?? emptyPagination(page, limit),
+  };
 };
 
 export const getRechargePaymentLogs = async (

@@ -113,7 +113,6 @@ interface ReportOptions {
   reportYear?: string;
 }
 
-// Local draft only. A future API adapter must serialize each operation separately.
 export function prepareReport(
   product: KundaliProduct,
   input: BirthInput,

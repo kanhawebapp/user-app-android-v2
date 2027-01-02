@@ -10,7 +10,12 @@ import {
   ActivityIndicator,
   View,
 } from 'react-native';
-import {RouteProp, useNavigation, useRoute} from '@react-navigation/native';
+import {
+  NavigationProp,
+  RouteProp,
+  useNavigation,
+  useRoute,
+} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {RootStackParamList} from '../../components/AppContent/AppContent';
 import {Text} from '../../components/Text';
@@ -27,6 +32,11 @@ import {resolveReportConfig} from './astrologyReport.config';
 import {getReportById, KundaliProduct} from './products';
 import {ChartTypeSelector, ReportLanguageSelector} from './ReportPreferences';
 import {MatchMakingForm} from './MatchMakingForm';
+import {
+  bookingInput,
+  createKundaliBooking,
+  KundaliBooking,
+} from './kundaliBooking';
 import {BirthSelectors} from './BirthSelectors';
 import {
   birthMoment,
@@ -162,26 +172,48 @@ function BirthDetailsForm({product}: {product: KundaliProduct}) {
   const primary = useBirthRecord();
   const [year, setYear] = useState('');
   const [result, setResult] = useState<ReturnType<typeof prepareReport>>();
-  const blocked = primary.pending || primary.failed;
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const bookings = useRef(new Map<string, KundaliBooking>());
+  const submitting = useRef(false);
+  const [loading, setLoading] = useState(false);
+  const blocked = loading || primary.pending || primary.failed;
   function edit(record: typeof primary, change: Partial<BirthInput>) {
     record.setForm(old => ({...old, ...change}));
     setResult(undefined);
   }
-  function submit() {
+  async function submit() {
+    if (blocked || submitting.current) return;
     Keyboard.dismiss();
     const prepared = prepareReport(product, primary.form, primary.location, {
       reportYear: year,
     });
     setResult(prepared);
-    if (prepared.payload) {
-      Alert.alert(
-        reportConfig.modalHeading,
-        'Your birth details are ready. No report has been generated.',
-      );
+    if (!prepared.payload) return;
+    const input = bookingInput(prepared.payload, primary.form.language);
+    const key = JSON.stringify(input);
+    submitting.current = true;
+    setLoading(true);
+    try {
+      const booking =
+        bookings.current.get(key) ?? (await createKundaliBooking(input));
+      bookings.current.set(key, booking);
+      if (navigation.isFocused()) {
+        navigation.navigate('PaymentScreenKundali', {booking});
+      }
+    } catch {
+      if (navigation.isFocused()) {
+        Alert.alert(
+          'Could not confirm booking',
+          'Please check your connection and try again.',
+        );
+      }
+    } finally {
+      submitting.current = false;
+      setLoading(false);
     }
   }
   return (
-    <View style={s.card}>
+    <View style={s.card} pointerEvents={loading ? 'none' : 'auto'}>
       <Text allowFontScaling style={s.title}>
         {reportConfig.formHeading}
       </Text>
@@ -230,17 +262,21 @@ function BirthDetailsForm({product}: {product: KundaliProduct}) {
       <Pressable
         disabled={blocked}
         accessibilityRole="button"
-        accessibilityState={{disabled: blocked}}
+        accessibilityState={{disabled: blocked, busy: loading}}
         onPress={submit}
         style={({pressed}) => [s.generate, (pressed || blocked) && s.dim]}>
-        <Text
-          allowFontScaling
-          align="center"
-          color={c.white}
-          weight="semibold"
-          fontSize={14}>
-          CONTINUE TO PAYMENT
-        </Text>
+        {loading ? (
+          <ActivityIndicator color={c.white} />
+        ) : (
+          <Text
+            allowFontScaling
+            align="center"
+            color={c.white}
+            weight="semibold"
+            fontSize={14}>
+            CONTINUE TO PAYMENT
+          </Text>
+        )}
       </Pressable>
       <Text allowFontScaling color={c.accentText} align="center">
         ✦ Your personalized {product.name}

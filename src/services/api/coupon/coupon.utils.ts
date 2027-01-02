@@ -11,6 +11,7 @@ import {Coupon, CouponPaymentFlow} from './coupon.types';
 export const COUPON_APPLICABLE: Record<CouponPaymentFlow, string[]> = {
   service: ['services'],
   recharge: ['recharge'],
+  kundali: ['kundali-report'],
   puja: ['puja', 'pujas'],
 };
 

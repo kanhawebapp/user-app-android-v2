@@ -31,6 +31,8 @@ import { ServiceAstrologer } from '../../../../services/api/healingServices/getS
 import { useCreateHealingOrder } from '../../../../services/api/healingServices/healingOrder/useHealingOrder';
 import { getIPLocation } from '../../../../services/location/location.service';
 
+import type { KundaliBooking } from '../../../../features/astro-insights/kundaliBooking';
+
 // Puja order API
 import { useCreatePujaOrder } from '../../../../services/api/pujaServices/pujaOrder/useCreatePujaOrder';
 
@@ -113,7 +115,7 @@ export interface PaymentSuccessData {
   packName?: string;
 }
 
-export type PaymentType = 'recharge' | 'service' | 'puja';
+export type PaymentType = 'recharge' | 'service' | 'puja' | 'kundali';
 
 interface PaymentScreenProps {
   paymentType: PaymentType;
@@ -122,6 +124,13 @@ interface PaymentScreenProps {
   /** Payload for the healing service booking flow. */
   servicePayment?: ServicePaymentData;
   /** Payload for the puja booking flow. */
+  reportAction?: {
+    proceed: (couponCode: string, payable: number) => Promise<void>;
+    loading: string;
+    notice: string;
+    label?: string;
+  };
+  kundaliBooking?: KundaliBooking;
   pujaPayment?: PujaPaymentData;
   /**
    * Id of the booking created on `ServiceDetailsScreen`'s "Confirm
@@ -147,6 +156,8 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
   recharge,
   servicePayment,
   pujaPayment,
+  reportAction,
+  kundaliBooking,
   serviceBookingId,
   onBack,
   onPaymentSuccess,
@@ -188,10 +199,10 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
   const isServiceCouponInFlightRef = useRef(false);
 
   /**
-   * Local discount preview for the puja flow (no VerifyPujaCoupon mutation).
-   * CreatePujaOrder remains the authoritative coupon validator at pay time.
+   * Local discount preview for puja and Kundali.
+   * The payment order validates the coupon at pay time.
    */
-  const [pujaCouponPreview, setPujaCouponPreview] =
+  const [couponPreview, setCouponPreview] =
     useState<CouponDiscountPreview | null>(null);
 
   // Existing API hooks - reused as-is, only the trigger point moved here.
@@ -216,18 +227,15 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
   const isService = paymentType === 'service';
 
   /** Only coupons the backend marks as valid for this flow reach the sheet. */
-  const couponFlow: CouponPaymentFlow = isRecharge
-    ? 'recharge'
-    : isPuja
-      ? 'puja'
-      : 'service';
+  const couponFlow: CouponPaymentFlow = paymentType;
+  const isKundali = paymentType === 'kundali';
+  const usesPreview = isPuja || isKundali;
+  const reportBusy = !!reportAction?.loading;
 
   const availableCoupons = getApplicableCoupons(coupons, couponFlow);
 
-  // Header title is always "Payment"; the flow-specific heading lives in
-  // the summary card.
-  const headerTitle = 'Payment';
-  const summaryTitle = isRecharge
+  const headerTitle = isKundali ? 'Kundali PDF Report Payment' : 'Payment';
+  const summaryTitle = isKundali ? 'Payment Summary' : isRecharge
     ? 'Recharge Summary'
     : isPuja
       ? 'Puja Payment'
@@ -258,14 +266,14 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
     verifiedPricing = verifiedRechargePricing;
   } else if (applicable === 'services') {
     verifiedPricing = verifiedServicePricing;
-  } else if (!isPuja) {
+  } else if (!usesPreview) {
     // A verified result whose backend response omitted the `coupon` object
     // must still be shown - both snapshots are only ever set after
     // `success === true`, and at most one of them exists per screen session.
     verifiedPricing = verifiedRechargePricing ?? verifiedServicePricing;
   }
 
-  const baseAmount = isRecharge
+  const baseAmount = isKundali ? Number(kundaliBooking?.amount) : isRecharge
     ? recharge?.amount
     : isPuja
       ? pujaPayment?.amount
@@ -281,39 +289,39 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
       ? pujaPayment?.totalAmount
       : servicePayment?.totalAmount;
 
-  const pujaDiscount = pujaCouponPreview?.discount ?? 0;
-  const pujaCashback = pujaCouponPreview?.cashback ?? 0;
-  const pujaDiscountedBase = Math.max(
+  const previewDiscount = couponPreview?.discount ?? 0;
+  const previewCashback = couponPreview?.cashback ?? 0;
+  const previewDiscountedBase = Math.max(
     0,
-    Number((Number(baseAmount ?? 0) - pujaDiscount).toFixed(2)),
+    Number((Number(baseAmount ?? 0) - previewDiscount).toFixed(2)),
   );
-  const pujaGstWithCoupon = Number(
-    ((pujaDiscountedBase * GST_PERCENTAGE) / 100).toFixed(2),
+  const previewGst = Number(
+    ((previewDiscountedBase * GST_PERCENTAGE) / 100).toFixed(2),
   );
-  const pujaTotalWithCoupon = Number(
-    (pujaDiscountedBase + pujaGstWithCoupon).toFixed(2),
+  const previewTotal = Number(
+    (previewDiscountedBase + previewGst).toFixed(2),
   );
 
   const amount =
     verifiedPricing?.originalAmount ?? baseAmount;
   const gstAmount = verifiedPricing
     ? verifiedPricing.gstAmount
-    : isPuja && pujaCouponPreview
-      ? pujaGstWithCoupon
+    : isKundali || (isPuja && couponPreview)
+      ? previewGst
       : baseGstAmount;
   const totalAmount = verifiedPricing
     ? verifiedPricing.payableAmount
-    : isPuja && pujaCouponPreview
-      ? pujaTotalWithCoupon
+    : isKundali || (isPuja && couponPreview)
+      ? previewTotal
       : baseTotalAmount;
 
   /**
    * Cashback is informational only: it is displayed as its own row and is
    * never subtracted from `payableAmount` unless the backend already did so.
    */
-  const discountAmount = verifiedPricing?.discount ?? pujaDiscount;
-  const cashbackAmount = verifiedPricing?.cashback ?? pujaCashback;
-  const showCouponPricingRows = !!verifiedPricing || !!pujaCouponPreview;
+  const discountAmount = verifiedPricing?.discount ?? previewDiscount;
+  const cashbackAmount = verifiedPricing?.cashback ?? previewCashback;
+  const showCouponPricingRows = !!verifiedPricing || !!couponPreview;
 
   const selectedRechargePackId = recharge?.pack?.id;
   const previousRechargePackIdRef = useRef(selectedRechargePackId);
@@ -422,15 +430,11 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
     }
   };
 
-  /**
-   * Puja flow: resolves the code against `GetCoupons` (filtered for puja
-   * applicability) and previews discount/cashback locally. There is no
-   * VerifyPujaCoupon mutation — `CreatePujaOrder` validates the code at pay.
-   */
-  const applyPujaCoupon = async (normalizedCode: string) => {
-    const orderAmount = Number(pujaPayment?.amount ?? 0);
+  // Preview only coupons applicable to this booking type.
+  const applyPreviewCoupon = async (normalizedCode: string) => {
+    const orderAmount = Number(baseAmount ?? 0);
 
-    if (!pujaPayment?.bookingId) {
+    if (!(isKundali ? kundaliBooking?.id : pujaPayment?.bookingId)) {
       showError('Booking was not created. Please try again.');
       return;
     }
@@ -449,7 +453,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
     const coupon = findCouponByCode(couponList, normalizedCode, couponFlow);
 
     if (!coupon) {
-      showError('This coupon is not valid for puja purchases.');
+      showError('This coupon is not valid for this purchase.');
       return;
     }
 
@@ -465,7 +469,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
 
     const preview = previewCouponDiscount(coupon, orderAmount);
 
-    setPujaCouponPreview(preview);
+    setCouponPreview(preview);
     setSelectedCoupon(coupon);
     setCouponCode(coupon.code?.trim() || normalizedCode);
     setCouponApplied(true);
@@ -565,8 +569,8 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
       return;
     }
 
-    if (isPuja) {
-      await applyPujaCoupon(normalizedCode);
+    if (usesPreview) {
+      await applyPreviewCoupon(normalizedCode);
 
       return;
     }
@@ -586,7 +590,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
     // Restores the original pack / service / puja pricing in the summary.
     setVerifiedRechargePricing(null);
     setVerifiedServicePricing(null);
-    setPujaCouponPreview(null);
+    setCouponPreview(null);
   };
 
   /**
@@ -682,6 +686,13 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
       }
 
       return;
+    }
+
+    if (isKundali) {
+      return reportAction?.proceed(
+        couponApplied ? couponCode.trim() : '',
+        totalAmount ?? 0,
+      );
     }
 
     // Puja flow: CreatePujaOrder → Razorpay with backend orderId / amount.
@@ -993,6 +1004,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
 
           {/* Selected pack / service / puja details */}
           {isRecharge && renderDetailBlock('Selected Pack', packName ?? '')}
+          {isKundali && renderDetailBlock('Report', kundaliBooking?.productName ?? '')}
           {isService && renderDetailBlock('Service', serviceName ?? '')}
           {isService &&
             renderDetailBlock('Astrologer', astrologerName ?? '')}
@@ -1010,7 +1022,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
           <View
             style={[styles.breakdown, { borderTopColor: colors.border.light }]}>
             {renderSummaryRow(
-              'Original Amount',
+              isKundali ? 'Amount' : 'Original Amount',
               `₹${(amount ?? 0).toFixed(2)}`,
             )}
 
@@ -1041,6 +1053,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
         </Card>
 
         {/* Coupon Card */}
+        <View pointerEvents={reportBusy || reportAction?.label ? 'none' : 'auto'}>
         <Card variant="outlined" style={styles.couponCard}>
           {couponApplied ? (
             <>
@@ -1162,6 +1175,8 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
           )}
         </Card>
 
+        </View>
+
         {/* Secure payment information (existing Razorpay gateway) */}
         <View style={styles.secureRow}>
           <Icon
@@ -1188,13 +1203,18 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
             backgroundColor: colors.background.primary,
           },
         ]}>
+        {!!(reportAction?.loading || reportAction?.notice) && (
+          <Text align="center" accessibilityLiveRegion="polite">
+            {reportAction.loading || reportAction.notice}
+          </Text>
+        )}
         <Button
-          title={`Pay ₹${(totalAmount ?? 0).toFixed(2)}`}
+          title={reportAction?.loading || reportAction?.label || `Pay ₹${(totalAmount ?? 0).toFixed(2)}`}
           variant="primary"
           size="large"
           onPress={handlePayment}
-          loading={isProcessing}
-          disabled={isProcessing}
+          loading={isProcessing || reportBusy}
+          disabled={isProcessing || reportBusy}
           leftIcon={
             <Icon
               name="lock-closed"

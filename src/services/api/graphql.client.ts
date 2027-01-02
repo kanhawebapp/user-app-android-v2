@@ -221,24 +221,10 @@ export const graphqlRequest = async <T>(
 
   } catch (error: any) {
 
-    console.log('========== API ERROR ==========');
-
-    console.log(
-      'STATUS =>',
-      error?.response?.status,
-    );
-
-    console.log(
-      'FULL ERROR RESPONSE =>',
-      JSON.stringify(error?.response?.data, null, 2),
-    );
-
-    console.log(
-      'ERROR MESSAGE =>',
-      error?.message,
-    );
-
-    console.log('===============================');
+    // Responses can contain payment details and signed download URLs.
+    loggingService.error('[GraphQL] Request failed', {
+      operationName, status: error?.response?.status,
+    });
 
     // GraphQL may return HTTP 200 with errors: [{ message: "Unauthorized" }]
     // or HTTP 401 — both are handled centrally (interceptor covers HTTP 401;

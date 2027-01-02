@@ -22,25 +22,18 @@ import type {UnifiedPaymentKind} from './paymentLogs.types';
 export const getServicesInvoice = async (
   transactionId: string,
 ): Promise<PaymentInvoice> => {
-  try {
-    const response = await graphqlRequest<GetServicesInvoiceResponse>(
-      'GetServicesInvoice',
-      GET_SERVICES_INVOICE,
-      {transactionId},
-    );
+  const response = await graphqlRequest<GetServicesInvoiceResponse>(
+    'GetServicesInvoice',
+    GET_SERVICES_INVOICE,
+    {transactionId},
+  );
 
-    console.log('GET SERVICES INVOICE RESPONSE:', response);
-
-    const invoice = response.getServicesInvoice;
-    if (!invoice) {
-      throw new Error('Invoice not found for this service transaction');
-    }
-
-    return mapServicesInvoiceToPaymentInvoice(invoice);
-  } catch (error) {
-    console.log('GET SERVICES INVOICE ERROR:', error);
-    throw error;
+  const invoice = response.getServicesInvoice;
+  if (!invoice) {
+    throw new Error('Invoice not found for this service transaction');
   }
+
+  return mapServicesInvoiceToPaymentInvoice(invoice);
 };
 
 export const getRechargeInvoice = async (
