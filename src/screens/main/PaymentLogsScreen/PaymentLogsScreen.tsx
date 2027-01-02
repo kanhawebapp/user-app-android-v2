@@ -50,7 +50,24 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
   const [endDate, setEndDate] = useState<string | null>(null);
   const [invoiceSearch, setInvoiceSearch] = useState('');
   const [debouncedInvoiceSearch, setDebouncedInvoiceSearch] = useState('');
-  const [refreshing, setRefreshing] = useState(false);
+  const [productCode, setProductCode] = useState('');
+  const [status, setStatus] = useState('');
+  const [reportFilters, setReportFilters] = useState({
+    productCode: '',
+    status: '',
+  });
+  const reports = category === 'kundali';
+  useEffect(() => {
+    const timer = setTimeout(
+      () =>
+        setReportFilters({
+          productCode: productCode.trim(),
+          status: status.trim(),
+        }),
+      SEARCH_DEBOUNCE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [productCode, status]);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -60,13 +77,23 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
     return () => clearTimeout(timer);
   }, [invoiceSearch]);
 
-  const {data, loading, loadingMore, error, hasMore, loadMore, refresh} =
-    usePaymentLogs({
-      category,
-      startDate,
-      endDate,
-      invoiceSearch: debouncedInvoiceSearch,
-    });
+  const {
+    data,
+    loading,
+    loadingMore,
+    error,
+    hasMore,
+    loadMore,
+    refresh,
+    refreshing,
+    retry,
+  } = usePaymentLogs({
+    category,
+    startDate,
+    endDate,
+    invoiceSearch: reports ? '' : debouncedInvoiceSearch,
+    ...(reports && reportFilters),
+  });
 
   const handleCategoryChange = useCallback((next: PaymentLogsCategory) => {
     setCategory(next);
@@ -81,22 +108,14 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
   }, []);
 
   const handleResetFilters = useCallback(() => {
-    const shouldRefetchManually = startDate == null && endDate == null;
     setStartDate(null);
     setEndDate(null);
     setInvoiceSearch('');
     setDebouncedInvoiceSearch('');
-    // Date changes already retrigger the hook; otherwise force a first-page reload.
-    if (shouldRefetchManually) {
-      refresh();
-    }
-  }, [startDate, endDate, refresh]);
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await refresh();
-    setRefreshing(false);
-  }, [refresh]);
+    setStatus('');
+    setProductCode('');
+    setReportFilters({productCode: '', status: ''});
+  }, []);
 
   const handleEndReached = useCallback(() => {
     if (!loading && !loadingMore && hasMore && !error) {
@@ -173,6 +192,9 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
         startDate={startDate}
         endDate={endDate}
         invoiceSearch={invoiceSearch}
+        reportFilters={
+          reports ? {productCode, status, setProductCode, setStatus} : undefined
+        }
         onStartDateChange={handleStartDateChange}
         onEndDateChange={handleEndDateChange}
         onInvoiceSearchChange={setInvoiceSearch}
@@ -182,7 +204,9 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
   );
 
   const listFooter = () => {
-    if (!loadingMore) {
+    if (error && data.length)
+      return <ErrorState message={error} onRetry={retry} />;
+    if (!loadingMore || !data.length) {
       return null;
     }
     return (
@@ -193,7 +217,7 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
   };
 
   const listEmpty = () => {
-    if (loading) {
+    if (loading || loadingMore) {
       return (
         <View style={styles.loader}>
           <ActivityIndicator size="large" color={colors.primary.main} />
@@ -201,7 +225,7 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
       );
     }
     if (error && data.length === 0) {
-      return <ErrorState message={error} onRetry={refresh} />;
+      return <ErrorState message={error} onRetry={retry} />;
     }
     return <EmptyState />;
   };
@@ -224,7 +248,7 @@ const PaymentLogsScreen: React.FC<PaymentLogsScreenProps> = ({
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={onRefresh}
+            onRefresh={refresh}
             tintColor={colors.primary.main}
             colors={[colors.primary.main]}
           />

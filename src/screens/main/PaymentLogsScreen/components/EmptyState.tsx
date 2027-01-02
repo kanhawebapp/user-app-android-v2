@@ -30,7 +30,7 @@ export const EmptyState: React.FC = () => {
           textAlign: 'center',
           lineHeight: 22,
         }}>
-        Payments for services, pujas, and recharges will appear here
+        Payments for services, pujas, reports, and recharges will appear here
       </Text>
     </View>
   );

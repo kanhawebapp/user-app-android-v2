@@ -71,3 +71,69 @@ query GetRechargePaymentLogs(
   }
 }
 `;
+
+export const GET_KUDALI_REPORT_PAYMENT_LOGS = `
+query GetKudaliReportPaymentLogs(
+  $page: Int
+  $limit: Int
+  $productCode: String
+  $status: PaymentOrderStatus
+  $startDate: String
+  $endDate: String
+) {
+  getKudaliReportPaymentLogs(
+    page: $page
+    limit: $limit
+    productCode: $productCode
+    status: $status
+    startDate: $startDate
+    endDate: $endDate
+  ) {
+    success
+    message
+    data {
+      id
+      userId
+      bookingId
+      kundaliProductId
+      productName
+      productCode
+      productImage
+      category
+      name
+      gender
+      dob
+      tob
+      pob
+      reportYear
+      language
+      razorpayOrderId
+      razorpayPaymentId
+      amount
+      totalAmount
+      payableAmount
+      couponId
+      discount
+      cashback
+      currency
+      status
+      paymentStatus
+      failureReason
+      reportStatus
+      canDownload
+      generatedAt
+      downloadCount
+      lastDownloadedAt
+      paidAt
+      createdAt
+      updatedAt
+    }
+    pagination {
+      totalRecords
+      totalPages
+      currentPage
+      limit
+    }
+  }
+}
+`;

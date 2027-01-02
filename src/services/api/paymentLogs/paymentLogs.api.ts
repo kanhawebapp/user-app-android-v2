@@ -1,10 +1,13 @@
 import {graphqlRequest} from '../graphql.client';
 import {toGraphqlDateParam} from './paymentLogs.date';
 import {
+  GET_KUDALI_REPORT_PAYMENT_LOGS,
   GET_RECHARGE_PAYMENT_LOGS,
   GET_SERVICES_BANK_PAYMENT_LOGS,
 } from './paymentLogs.query';
 import type {
+  GetKudaliReportPaymentLogsResponse,
+  KundaliPaymentLogsInput,
   GetRechargePaymentLogsPayload,
   GetRechargePaymentLogsResponse,
   GetServicesBankPaymentLogsPayload,
@@ -99,4 +102,35 @@ export const getRechargePaymentLogs = async (
     console.log('GET RECHARGE PAYMENT LOGS ERROR:', error);
     throw error;
   }
+};
+
+export const getKudaliReportPaymentLogs = async (
+  input: KundaliPaymentLogsInput,
+) => {
+  const {page, limit} = input;
+  const productCode = input.productCode?.trim();
+  const status = input.status?.trim().toUpperCase();
+  const startDate = toGraphqlDateParam(input.startDate);
+  const endDate = toGraphqlDateParam(input.endDate);
+  const {getKudaliReportPaymentLogs: payload} =
+    await graphqlRequest<GetKudaliReportPaymentLogsResponse>(
+      'GetKudaliReportPaymentLogs',
+      GET_KUDALI_REPORT_PAYMENT_LOGS,
+      {
+        page,
+        limit,
+        ...(productCode && {productCode}),
+        ...(status && {status}),
+        ...(startDate && {startDate}),
+        ...(endDate && {endDate}),
+      },
+    );
+  if (!payload?.success)
+    throw new Error(
+      payload?.message || 'Could not load Kundali report payments.',
+    );
+  return {
+    data: payload.data ?? [],
+    pagination: payload.pagination ?? emptyPagination(page, limit),
+  };
 };

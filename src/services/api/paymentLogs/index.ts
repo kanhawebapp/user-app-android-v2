@@ -1,4 +1,5 @@
 export {
+  getKudaliReportPaymentLogs,
   getServicesBankPaymentLogs,
   getRechargePaymentLogs,
   buildServicesBankPaymentLogsVariables,
@@ -7,6 +8,7 @@ export {
 export {usePaymentLogs} from './paymentLogs.hooks';
 export type {UsePaymentLogsOptions} from './paymentLogs.hooks';
 export {
+  GET_KUDALI_REPORT_PAYMENT_LOGS,
   GET_SERVICES_BANK_PAYMENT_LOGS,
   GET_RECHARGE_PAYMENT_LOGS,
 } from './paymentLogs.query';

@@ -14,6 +14,12 @@ import {
 interface PaymentFiltersProps {
   startDate: string | null;
   endDate: string | null;
+  reportFilters?: {
+    productCode: string;
+    status: string;
+    setProductCode: (code: string) => void;
+    setStatus: (status: string) => void;
+  };
   invoiceSearch: string;
   onStartDateChange: (value: string | null) => void;
   onEndDateChange: (value: string | null) => void;
@@ -27,6 +33,7 @@ export const PaymentFilters: React.FC<PaymentFiltersProps> = ({
   startDate,
   endDate,
   invoiceSearch,
+  reportFilters,
   onStartDateChange,
   onEndDateChange,
   onInvoiceSearchChange,
@@ -120,9 +127,9 @@ export const PaymentFilters: React.FC<PaymentFiltersProps> = ({
         ]}>
         <Icon name="receipt" size={18} color={colors.text.tertiary} />
         <TextInput
-          value={invoiceSearch}
-          onChangeText={onInvoiceSearchChange}
-          placeholder="Search invoice number"
+          value={reportFilters?.productCode ?? invoiceSearch}
+          onChangeText={reportFilters?.setProductCode ?? onInvoiceSearchChange}
+          placeholder={reportFilters ? 'Product code' : 'Search invoice number'}
           placeholderTextColor={colors.text.tertiary}
           style={[styles.input, {color: colors.text.primary}]}
           autoCapitalize="characters"
@@ -130,6 +137,27 @@ export const PaymentFilters: React.FC<PaymentFiltersProps> = ({
         />
       </View>
 
+      {reportFilters && (
+        <View
+          style={[
+            styles.searchBox,
+            {
+              backgroundColor: colors.background.secondary,
+              borderColor: colors.border.light,
+            },
+          ]}>
+          <Icon name="filter-list" size={18} color={colors.text.tertiary} />
+          <TextInput
+            value={reportFilters.status}
+            onChangeText={reportFilters.setStatus}
+            placeholder="Order status (e.g. CREATED, PAID)"
+            placeholderTextColor={colors.text.tertiary}
+            style={[styles.input, {color: colors.text.primary}]}
+            autoCapitalize="characters"
+            autoCorrect={false}
+          />
+        </View>
+      )}
       <Button
         title="Clear Filters"
         variant="outline"

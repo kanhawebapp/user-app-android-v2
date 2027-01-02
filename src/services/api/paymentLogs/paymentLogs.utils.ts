@@ -1,4 +1,5 @@
 import type {
+  KundaliReportPaymentLog,
   RechargePaymentLog,
   ServicesBankPaymentLog,
   UnifiedPaymentKind,
@@ -117,3 +118,27 @@ export const mergeUniquePayments = (
 
   return sortPaymentsByCreatedAtDesc(Array.from(map.values()));
 };
+
+export const normalizeKundaliLog = (
+  report: KundaliReportPaymentLog,
+): UnifiedPaymentLog => ({
+  id:
+    report.id ||
+    report.razorpayOrderId ||
+    report.razorpayPaymentId ||
+    JSON.stringify([report.bookingId, report.productCode, report.createdAt]),
+  kind: 'KUNDALI',
+  rawSource: 'kundali',
+  report,
+  serviceName: report.productName,
+  bookingId: report.bookingId,
+  amount: report.amount,
+  status: report.status,
+  createdAt: report.createdAt ?? '',
+  invoiceNo: null,
+  serviceType: null,
+  taxableAmount: null,
+  totalTax: null,
+  rechargePackName: null,
+  coins: null,
+});
