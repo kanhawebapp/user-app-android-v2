@@ -54,7 +54,7 @@ export default function AllAstrologyReportsScreen() {
   const lines = cardWidth / scale < 144 ? 3 : 2;
   const nameHeight = Math.ceil(lines * 21 * scale);
   const buttonHeight = Math.max(38, Math.ceil(20 * scale) + 12);
-  const height = 120 + nameHeight + Math.ceil(30 * scale) + buttonHeight;
+  const height = 120 + nameHeight + buttonHeight;
   const [products, setProducts] = useState<KundaliProduct[]>([]);
   const [status, setStatus] = useState<
     'loading' | 'refreshing' | 'ready' | 'error'
@@ -170,14 +170,6 @@ export default function AllAstrologyReportsScreen() {
                   {item.name}
                 </Text>
               </View>
-              <Text
-                allowFontScaling
-                adjustsFontSizeToFit
-                numberOfLines={1}
-                weight="bold"
-                style={styles.price}>
-                ₹{Number(item.price).toLocaleString('en-IN')}
-              </Text>
               <Pressable
                 accessibilityLabel={`View Details for ${item.name}`}
                 onPress={() =>
@@ -267,13 +259,6 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     textAlign: 'center',
     color: c.heading,
-  },
-  price: {
-    fontSize: 24,
-    fontWeight: '700',
-    lineHeight: 30,
-    textAlign: 'center',
-    color: c.accentText,
   },
   button: {
     width: '100%',
